@@ -40,33 +40,6 @@ k_info() {
   echo "LDNMP缓存清理       z web cache"
 }
 
-luopo_system_tools_find_item() {
-  local choice="$1"
-  local item
-  for item in "${LUOPO_SYSTEM_TOOLS_ITEMS[@]}"; do
-    IFS='|' read -r number _ <<<"$item"
-    if [[ "$number" == "$choice" ]]; then
-      printf '%s\n' "$item"
-      return 0
-    fi
-  done
-  return 1
-}
-
-luopo_system_tools_item_label() {
-  local item="$1"
-  IFS='|' read -r _ label <<<"$item"
-  printf '%s\n' "$label"
-}
-
-luopo_system_tools_render_cell() {
-  local key="$1"
-  local item label
-  item="$(luopo_system_tools_find_item "$key")" || return 1
-  label="$(luopo_system_tools_item_label "$item")"
-  printf "%b%-4s %b%s%b" "$gl_kjlan" "${key}." "$gl_bai" "$label" "$gl_bai"
-}
-
 luopo_system_tools_invalid_choice() {
   echo "无效的输入!"
   press_enter

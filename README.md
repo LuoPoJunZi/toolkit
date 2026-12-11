@@ -82,7 +82,7 @@ LuoPo VPS Toolkit v{VERSION} (快捷启动: z)
 - 主菜单注册：`core/menu_registry.sh`
 - 主菜单分发：`core/menu_dispatcher.sh`
 - 功能加载：主菜单仅加载轻量入口，业务模块在首次选择时按需加载
-- 菜单绘制：主菜单与基础工具、WARP、网络测试、后台工作菜单直接解析注册项，减少子进程开销；输入结束时正常返回
+- 菜单绘制：主菜单、基础工具、WARP、网络测试、建站管理、后台工作和系统工具直接解析注册项，减少子进程开销，输入结束时正常返回
 - 活动功能模块：`modules/luopo/`
 - 应用市场：首屏一次读取本地应用状态，具体应用实现仅在选择应用后加载
 - 应用缓存：使用全局关联数组，经过按需加载后仍保留标签、安装状态及旧编号兼容
@@ -167,7 +167,7 @@ Windows 预检（自动检测 Git Bash/WSL）：
 powershell -ExecutionPolicy Bypass -File .\scripts\preflight.ps1
 ```
 
-Windows 预检会检查全部 Bash 文件的语法并运行菜单烟测；本机安装了 `shellcheck` 和 `shfmt` 时，也会执行完整 lint，否则由 GitHub Actions 强制补检。
+预检会检查暂存和未暂存的差异、Bash 语法、版本元数据，并运行菜单烟测。装齐 `shellcheck` 和 `shfmt` 时，预检直接调用完整 lint。缺少工具时，使用 `bash scripts/lint.sh --syntax-only` 执行同一套语法检查。GitHub Actions 始终执行完整 lint。
 在 Linux、Git Bash 或 WSL 中也可以直接运行 `bash scripts/preflight.sh`。
 
 版本与发布：

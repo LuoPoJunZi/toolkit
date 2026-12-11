@@ -5,23 +5,13 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 git diff --check
-
-mapfile -t tracked_shell_files < <(git ls-files -- '*.sh')
-shell_files=()
-for file in "${tracked_shell_files[@]}"; do
-  if [[ -f "$file" ]]; then
-    shell_files+=("$file")
-  fi
-done
-
-for file in "${shell_files[@]}"; do
-  bash -n "$file"
-done
+git diff --cached --check
 
 if command -v shellcheck >/dev/null 2>&1 && command -v shfmt >/dev/null 2>&1; then
   bash scripts/lint.sh
 else
-  echo "shellcheck/shfmt not found; local lint skipped (CI still enforces it)."
+  echo "shellcheck/shfmt not found; running Bash syntax checks only (CI still enforces full lint)."
+  bash scripts/lint.sh --syntax-only
 fi
 
 bash scripts/check-version-sync.sh

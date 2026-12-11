@@ -190,9 +190,75 @@ test_input_end() (
   main_menu </dev/null >/dev/null || fail "main menu should exit cleanly on EOF"
 )
 
+# The grouped menus use these probes and action doubles through the real dispatcher.
+# shellcheck disable=SC2329
+test_grouped_menus() (
+  local kind menu renderer dispatch row number label handler expected output
+  local frame_count=0
+  local -a items rows
+  clear() {
+    ((frame_count += 1))
+    ((frame_count <= 1)) || fail "$kind redrew after the input ended or returned"
+  }
+  press_enter() { printf 'PAUSE\n'; }
+
+  for kind in ldnmp system_tools; do
+    menu="luopo_${kind}_menu"
+    renderer="luopo_render_${kind}_menu"
+    dispatch="luopo_${kind}_dispatch_choice"
+    entry_load_module "$ROOT_DIR/modules/luopo/$kind/menu.sh" "$menu" || fail "$kind lazy loading failed"
+    gl_huang='' gl_kjlan='' gl_bai=''
+    luopo_ldnmp_render_status_banner() { printf 'STATUS\n'; }
+    if [[ "$kind" == ldnmp ]]; then
+      luopo_ldnmp_install_wordpress() {
+        printf 'WORDPRESS\n'
+        return 1
+      }
+      items=("${LUOPO_LDNMP_ITEMS[@]}")
+      expected=WORDPRESS
+      output="$("$dispatch" 2)" || fail "$kind action failure ended the menu"
+    else
+      luopo_system_tools_show_ports() {
+        printf 'PORTS\n'
+        return 1
+      }
+      items=("${LUOPO_SYSTEM_TOOLS_ITEMS[@]}")
+      expected=PORTS
+      output="$("$dispatch" 11)" || fail "$kind action failure ended the menu"
+    fi
+    [[ "$output" == "$expected" ]] || fail "$kind selected the wrong action"
+    rows=()
+    for row in "${items[@]}"; do
+      case "$row" in
+        ---) rows+=('----------------------------------------') ;;
+        '##|'*) rows+=("[ ${row#*|} ]") ;;
+        *)
+          IFS='|' read -r number label handler <<<"$row"
+          declare -F "$handler" >/dev/null || fail "$kind option $number has no handler"
+          printf -v expected '%-4s %s' "${number}." "$label"
+          rows+=("$expected")
+          ;;
+      esac
+    done
+    output="$("$renderer")" || fail "$kind rendering failed"
+    expected="$(printf '%s\n' "${rows[@]}")"
+    [[ "$output" == *"$expected"$'\n----------------------------------------\n0.   返回主菜单\n========================================' ]] || fail "$kind rows, groups, or alignment changed"
+    [[ "$kind" != ldnmp || "$output" == *$'\nSTATUS\n'* ]] || fail "LDNMP lost its status banner"
+
+    output="$("$dispatch" '##')" || fail "$kind invalid input ended the menu"
+    [[ "$output" == $'无效的输入!\nPAUSE' ]] || fail "$kind misrouted a category as an action"
+    frame_count=0
+    "$menu" </dev/null >/dev/null || fail "$kind did not return on EOF"
+    frame_count=0
+    output="$("$menu" <<<0)" || fail "$kind did not return on 0"
+    [[ "$output" != *PAUSE* ]] || fail "$kind paused when returning"
+  done
+)
+
 test_main_menu
 test_main_dispatch
 test_app_marketplace
 test_submenus
+test_grouped_menus
 test_input_end
 printf '[PASS] menu runtime checks passed\n'

@@ -149,9 +149,9 @@ function Show-BashFallback {
   Write-Host "Manual fallback commands to run in any Bash-capable checkout:"
   Write-Host "  cd $RepoRoot"
   Write-Host "  git diff --check"
-  Write-Host "  mapfile -t shell_files < <(git ls-files '*.sh')"
-  Write-Host '  for file in "${shell_files[@]}"; do [[ ! -f "$file" ]] || bash -n "$file" || exit; done'
-  Write-Host "  bash scripts/lint.sh  # requires shellcheck and shfmt"
+  Write-Host "  git diff --cached --check"
+  Write-Host "  bash scripts/lint.sh  # add --syntax-only if shellcheck or shfmt is unavailable"
+  Write-Host "  bash scripts/check-version-sync.sh"
   Write-Host "  bash tests/smoke_menu.sh"
   Write-Host "  # Or run all Bash checks with: bash scripts/preflight.sh"
   Write-Host ""

@@ -88,3 +88,24 @@ menu_item_message() {
   printf ' %-3s ' "${number}."
   msg "$@"
 }
+
+# Rows are separators, category titles, or number|label|handler records.
+render_grouped_menu_rows() {
+  local color="$1"
+  shift
+  local row number label
+  for row in "$@"; do
+    case "$row" in
+      ---)
+        printf '%b----------------------------------------%b\n' "$color" "$gl_bai"
+        ;;
+      '##|'*)
+        printf '%b[ %s ]%b\n' "$color" "${row#*|}" "$gl_bai"
+        ;;
+      *)
+        IFS='|' read -r number label _ <<<"$row"
+        printf '%b%-4s %b%s%b\n' "$color" "${number}." "$gl_bai" "$label" "$gl_bai"
+        ;;
+    esac
+  done
+}

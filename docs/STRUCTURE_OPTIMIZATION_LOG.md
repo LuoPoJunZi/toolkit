@@ -613,3 +613,10 @@ Remaining after round:
 - Run live Linux socket checks and representative app installs/updates/uninstalls on a disposable VPS.
 - Review numeric current/legacy app-ID collisions and migrate marker identity with a separately tested compatibility strategy.
 - Audit application-specific callbacks that intentionally suppress Docker errors; shared menus can only detect errors those callbacks propagate.
+
+### 2026-12-11 - Round 29
+
+- Consolidated the Site builder and System tools display order, category headings, labels, and handlers into one registry per menu. Both menus use a shared renderer that draws rows directly, eliminating two command substitutions per item and repeated registry scans. Both return cleanly on EOF.
+- Consolidated Bash syntax checks into `scripts/lint.sh`. Preflight invokes it once, using `--syntax-only` when lint tools are unavailable. File discovery reads NUL-delimited Git paths and propagates Git errors. Preflight checks both staged and unstaged diffs.
+- Added smoke coverage for grouped rendering, route selection, failed actions, invalid input, and return behavior. Strict Windows preflight passed, and a temporary Git repository verified paths with spaces, syntax errors beyond the first file, and Git enumeration failures.
+- Windows Git Bash medians over five render-only runs fell from `2034 ms` to `6 ms` for Site builder and from `3462 ms` to `10 ms` for System tools. The benchmark preloads both modules and stubs the Site builder status probe. Both rendered outputs have identical SHA-256 hashes before and after the change.

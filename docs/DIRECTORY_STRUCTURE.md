@@ -196,10 +196,12 @@ toolkit.sh
 - Main-menu entry wrappers lazy-load their business modules on first use; do not restore eager feature sourcing in `core/menu.sh`.
 - Arrays declared by lazily sourced modules must use `declare -gA` when they need to survive the loader's function scope.
 - Main and category menus parse each registry row with Bash `read`; avoid command substitutions for individual fields inside render loops.
+- The Site builder and System tools registries each store display order, category headings, labels, and action handlers in one ordered list. Their menus share the grouped renderer in `core/ui.sh`.
 - App-market rendering builds its labels and installed-state lookup once per render; native app implementations load only after an app is selected.
 - Native app port helpers live in `app_marketplace/native/ports.sh`; diagnostics go to stderr so captured stdout remains a single validated port.
 - Shared app workflows handle failed dependencies, unavailable Docker, callbacks, and persistence explicitly rather than relying on `set -e` inside conditional calls.
 - Tracked Bash files use two-space indentation and are checked by `bash -n`, ShellCheck, and read-only shfmt validation through `scripts/lint.sh`.
+- Preflight checks staged and unstaged diffs, then calls `scripts/lint.sh` once. The `--syntax-only` option uses the same tracked-file collection when ShellCheck or shfmt is unavailable.
 - Shell and documentation files use LF line endings on every platform.
 - Main menu numbering is registry-driven and currently reserves:
   - `99` update toolkit

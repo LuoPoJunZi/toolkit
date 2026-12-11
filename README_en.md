@@ -82,7 +82,7 @@ Enter choice:
 - Main menu registry: `core/menu_registry.sh`
 - Main menu dispatcher: `core/menu_dispatcher.sh`
 - Feature loading: the main menu loads lightweight entries, then loads feature modules on first use
-- Menu rendering: the main menu, Tools, WARP, Network test, and Workspace parse registry rows directly to reduce subprocess overhead and return cleanly when input ends
+- Menu rendering: the main menu, Tools, WARP, Network test, Site builder, Workspace, and System tools parse registry rows directly to reduce subprocess overhead and return cleanly when input ends
 - Active feature modules: `modules/luopo/`
 - App market: the first screen reads local app state once and loads app implementations only after selection
 - App cache: global associative arrays preserve labels, installation state, and legacy ID compatibility after lazy loading
@@ -167,7 +167,7 @@ Windows preflight (auto-detects Git Bash/WSL):
 powershell -ExecutionPolicy Bypass -File .\scripts\preflight.ps1
 ```
 
-The Windows preflight checks every Bash file for syntax and runs the menu smoke suite. It also runs the full lint when `shellcheck` and `shfmt` are installed; otherwise GitHub Actions remains the enforced lint path.
+Preflight checks staged and unstaged diffs, Bash syntax, and version metadata, then runs the menu smoke suite. With `shellcheck` and `shfmt` installed, it calls the full lint directly. When either tool is unavailable, `bash scripts/lint.sh --syntax-only` runs the same syntax checks. GitHub Actions always runs the full lint.
 On Linux, Git Bash, or WSL, the same Bash checks can be run directly with `bash scripts/preflight.sh`.
 
 Version and release:
