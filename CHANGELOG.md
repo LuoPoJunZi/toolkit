@@ -1,5 +1,10 @@
 # Changelog
 
+## 26.12.28
+
+### 主要变化
+- refactor: overhaul core services, CLI routing, drivers, and menus (c2ac3f9)
+
 ## 26.12.11
 
 ### 主要变化
