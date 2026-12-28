@@ -521,6 +521,8 @@ luopo_docker_ssh_migrate() {
       return 1
     }
   else
+    # shellcheck disable=SC2029
+    # remote_cmd intentionally expands local archive/target paths before remote sh execution.
     ssh "${ssh_args[@]}" "${remote_user}@${remote_host}" "$remote_cmd" || {
       echo "远端部署过程中出现错误，请检查目标主机日志。" >&2
       return 1

@@ -34,7 +34,7 @@ luopo_app_marketplace_bootstrap() {
 }
 
 luopo_app_marketplace_ip_address() {
-  luopo_ip_address "$@"
+  luopo_ip_address
 }
 
 luopo_app_marketplace_add_yuming() {

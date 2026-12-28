@@ -90,7 +90,7 @@ luopo_ldnmp_deploy_php_recipe() {
     "$creds_fn"
   else
     ldnmp_web_on
-    luopo_ldnmp_print_db_creds
+    luopo_ldnmp_print_db_creds "" ""
   fi
   break_end
 }

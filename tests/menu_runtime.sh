@@ -377,6 +377,8 @@ test_bbr_docker_and_phase3_behaviors() (
 
   # 5. volume backup passes BACKUP_NAME via -e without interpolating into sh -c.
   output="$(luopo_docker_volume_backup <<<$'1\n'"$tmp_dir"'/safe;name.tar.gz')" || fail "volume backup failed"
+  # shellcheck disable=SC2016
+  # Literal $BACKUP_NAME is expected in the mocked docker command string.
   [[ "$output" == *'-e BACKUP_NAME=safe;name.tar.gz'* && "$output" == *'sh -c cd /volume && tar czf "/backup/$BACKUP_NAME" .'* ]] || fail "volume backup interpolated filename: $output"
 
   # 6. basic_tools custom install splits multiple names and rejects shell injection.

@@ -19,12 +19,12 @@ luopo_uninstall_cleanup_legacy_k() {
     if [[ -L "$k_path" ]]; then
       link_target="$(readlink "$k_path" 2>/dev/null || true)"
       resolved_target="$(readlink -f "$k_path" 2>/dev/null || true)"
-      if [[ "$link_target" == *"luopo-toolkit"* \
-        || "$link_target" == "$launcher" \
-        || "$link_target" == "$install_dir/toolkit.sh" \
-        || "$resolved_target" == *"luopo-toolkit"* \
-        || "$resolved_target" == "$launcher" \
-        || "$resolved_target" == "$install_dir/toolkit.sh" ]]; then
+      if [[ "$link_target" == *"luopo-toolkit"* ||
+        "$link_target" == "$launcher" ||
+        "$link_target" == "$install_dir/toolkit.sh" ||
+        "$resolved_target" == *"luopo-toolkit"* ||
+        "$resolved_target" == "$launcher" ||
+        "$resolved_target" == "$install_dir/toolkit.sh" ]]; then
         rm -f -- "$k_path"
       fi
     elif [[ -f "$k_path" ]]; then
@@ -57,10 +57,10 @@ luopo_uninstall_cleanup_custom_shortcuts() {
       fi
       link_target="$(readlink "$shortcut" 2>/dev/null || true)"
       resolved_target="$(readlink -f "$shortcut" 2>/dev/null || true)"
-      if [[ "$link_target" == "$launcher" \
-        || "$link_target" == "$install_dir/toolkit.sh" \
-        || "$resolved_target" == "$launcher" \
-        || "$resolved_target" == "$install_dir/toolkit.sh" ]]; then
+      if [[ "$link_target" == "$launcher" ||
+        "$link_target" == "$install_dir/toolkit.sh" ||
+        "$resolved_target" == "$launcher" ||
+        "$resolved_target" == "$install_dir/toolkit.sh" ]]; then
         rm -f -- "$shortcut"
       fi
     done < <(find "$scan_dir" -maxdepth 1 -type l -print0 2>/dev/null)

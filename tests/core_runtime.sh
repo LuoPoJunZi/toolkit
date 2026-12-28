@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Test functions intentionally run in subshells (...) to isolate globals and mocks.
+# shellcheck disable=SC2030,SC2031
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

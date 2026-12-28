@@ -12,10 +12,12 @@ _luopo_random_chars() {
 }
 
 k_info() {
+  local cli_file
   send_stats "z命令参考用例"
   if ! declare -F luopo_cli_print_help >/dev/null; then
-    # shellcheck disable=SC1091
-    source "$ROOT_DIR/core/cli.sh"
+    cli_file="${ROOT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)}/core/cli.sh"
+    # shellcheck disable=SC1090
+    source "$cli_file"
   fi
   luopo_cli_print_help
 }

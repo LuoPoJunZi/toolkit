@@ -185,8 +185,7 @@ luopo_pkg_install() {
     apk)
       apk update || return 1
       ;;
-    pacman)
-      ;;
+    pacman) ;;
     zypper)
       zypper refresh || return 1
       ;;
@@ -355,8 +354,7 @@ luopo_system_cleanup_all() {
     zypper)
       zypper clean --all
       ;;
-    opkg | pkg)
-      ;;
+    opkg | pkg) ;;
     *)
       echo "未知的包管理器!" >&2
       return 1

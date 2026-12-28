@@ -117,12 +117,12 @@ cleanup_legacy_k_launchers() {
     if [[ -L "$k_path" ]]; then
       link_target="$(readlink "$k_path" 2>/dev/null || true)"
       resolved_target="$(readlink -f "$k_path" 2>/dev/null || true)"
-      if [[ "$link_target" == *"luopo-toolkit"* \
-        || "$link_target" == "$BIN_PATH" \
-        || "$link_target" == "$INSTALL_DIR/toolkit.sh" \
-        || "$resolved_target" == *"luopo-toolkit"* \
-        || "$resolved_target" == "$BIN_PATH" \
-        || "$resolved_target" == "$INSTALL_DIR/toolkit.sh" ]]; then
+      if [[ "$link_target" == *"luopo-toolkit"* ||
+        "$link_target" == "$BIN_PATH" ||
+        "$link_target" == "$INSTALL_DIR/toolkit.sh" ||
+        "$resolved_target" == *"luopo-toolkit"* ||
+        "$resolved_target" == "$BIN_PATH" ||
+        "$resolved_target" == "$INSTALL_DIR/toolkit.sh" ]]; then
         rm -f -- "$k_path"
       fi
     elif [[ -f "$k_path" ]]; then
