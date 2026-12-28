@@ -1,35 +1,43 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BOOTSTRAP_URL="${LUOPO_BOOTSTRAP_URL:-https://z.evzzz.com}"
+ROOT_DIR="${ROOT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+BOOTSTRAP_URL="${LUOPO_BOOTSTRAP_URL:-https://raw.githubusercontent.com/LuoPoJunZi/toolkit/main/install.sh}"
 
 run_bootstrap_update() {
-  local tmp_file
+  local tmp_file install_dir bin_path
   if ! command -v curl >/dev/null 2>&1; then
-    echo "缺少 curl，无法执行远程更新"
+    echo "缺少 curl，无法执行远程更新" >&2
     return 1
   fi
 
-  tmp_file="$(mktemp)"
+  install_dir="${LUOPO_INSTALL_DIR:-/opt/luopo-toolkit}"
+  bin_path="${LUOPO_BIN_PATH:-/usr/local/bin/z}"
+
+  tmp_file="$(mktemp)" || return 1
   if ! curl -fsSL "$BOOTSTRAP_URL" -o "$tmp_file"; then
-    rm -f "$tmp_file"
-    echo "远程更新失败，请稍后重试"
+    rm -f -- "$tmp_file"
+    echo "远程更新失败，请稍后重试" >&2
     return 1
   fi
 
   if [[ ! -s "$tmp_file" ]]; then
-    rm -f "$tmp_file"
-    echo "远程更新失败，请稍后重试"
+    rm -f -- "$tmp_file"
+    echo "远程更新失败，请稍后重试" >&2
     return 1
   fi
 
-  if ! bash "$tmp_file"; then
-    rm -f "$tmp_file"
-    echo "远程更新失败，请稍后重试"
+  if ! AUTO_LAUNCH=0 INSTALL_DIR="$install_dir" LUOPO_BIN_PATH="$bin_path" bash "$tmp_file"; then
+    rm -f -- "$tmp_file"
+    echo "远程更新失败，请稍后重试" >&2
     return 1
   fi
-  rm -f "$tmp_file"
+  rm -f -- "$tmp_file"
+
+  if declare -F log_action >/dev/null; then
+    log_action "self_update:completed:bootstrap"
+  fi
+  echo "远程更新完成，重新运行 z 即可加载最新脚本。"
   return 0
 }
 
@@ -49,7 +57,7 @@ self_update() {
     return 1
   fi
 
-  local branch remote_head local_head backup_commit
+  local branch remote_head local_head backup_commit ans=""
   branch="$(git -C "$ROOT_DIR" rev-parse --abbrev-ref HEAD)"
   if [[ "$branch" == "HEAD" ]]; then
     echo "当前是 detached HEAD，无法自动更新"
@@ -69,7 +77,7 @@ self_update() {
     return 0
   fi
 
-  read -r -p "发现新版本，是否立即更新？(Y/N): " ans
+  read -r -p "发现新版本，是否立即更新？(Y/N): " ans || return 0
   if [[ "$ans" != "y" && "$ans" != "Y" ]]; then
     echo "已取消更新"
     return 0
@@ -77,7 +85,10 @@ self_update() {
 
   backup_commit="$local_head"
   if git -C "$ROOT_DIR" merge --ff-only "origin/$branch"; then
-    echo "更新完成"
+    if declare -F log_action >/dev/null; then
+      log_action "self_update:completed:git"
+    fi
+    echo "更新完成，重新运行 z 即可加载最新脚本。"
     return 0
   fi
 

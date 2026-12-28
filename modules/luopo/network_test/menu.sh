@@ -11,43 +11,21 @@ source "$LUOPO_NETWORK_TEST_DIR/registry.sh"
 source "$LUOPO_NETWORK_TEST_DIR/actions.sh"
 
 luopo_render_network_test_menu() {
-  local section section_key section_title item number label group
-  echo "========================================"
+  ui_frame_line
   echo "测试脚本合集"
-  echo "========================================"
-  for section in "${LUOPO_NETWORK_TEST_SECTIONS[@]}"; do
-    IFS='|' read -r section_key section_title <<<"$section"
-    echo "[ ${section_title} ]"
-    for item in "${LUOPO_NETWORK_TEST_ITEMS[@]}"; do
-      IFS='|' read -r number label _ group <<<"$item"
-      [[ "$group" == "$section_key" ]] || continue
-      menu_item "$number" "$label"
-    done
-    echo "----------------------------------------"
-  done
-
-  echo " 0.  返回主菜单"
-  echo "========================================"
+  ui_frame_line
+  render_grouped_menu_rows "${gl_kjlan:-}" "${LUOPO_NETWORK_TEST_ITEMS[@]}"
+  ui_sep_line "${gl_kjlan:-}"
+  printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "0." "${gl_bai:-}" "返回主菜单" "${gl_bai:-}"
+  ui_frame_line
 }
 
 luopo_dispatch_network_test_action() {
-  local choice="$1"
-  local item handler
-
-  if [[ "$choice" == "0" ]]; then
-    return 1
-  fi
-
-  if ! item="$(luopo_network_test_find_item "$choice")"; then
-    luopo_network_test_invalid_choice
-    return 0
-  fi
-
-  IFS='|' read -r _ _ handler _ <<<"$item"
-  "$handler"
+  ui_dispatch_grouped_rows "$1" LUOPO_NETWORK_TEST_ITEMS
 }
 
 luopo_network_test_menu() {
+  local sub_choice=""
   luopo_network_test_bootstrap || return 1
 
   while true; do

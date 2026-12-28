@@ -620,3 +620,72 @@ Remaining after round:
 - Consolidated Bash syntax checks into `scripts/lint.sh`. Preflight invokes it once, using `--syntax-only` when lint tools are unavailable. File discovery reads NUL-delimited Git paths and propagates Git errors. Preflight checks both staged and unstaged diffs.
 - Added smoke coverage for grouped rendering, route selection, failed actions, invalid input, and return behavior. Strict Windows preflight passed, and a temporary Git repository verified paths with spaces, syntax errors beyond the first file, and Git enumeration failures.
 - Windows Git Bash medians over five render-only runs fell from `2034 ms` to `6 ms` for Site builder and from `3462 ms` to `10 ms` for System tools. The benchmark preloads both modules and stubs the Site builder status probe. Both rendered outputs have identical SHA-256 hashes before and after the change.
+
+### 2026-12-20 - Round 30 (Phase 1)
+
+Completed:
+- Fixed Windows PowerShell 5.1 native-probe stderr handling and added staged diff validation in `scripts/preflight.ps1`.
+- Added centralized runtime/install/data/log path definitions in `core/paths.sh`.
+- Refactored `core/env.sh` to parse `/etc/os-release` in a subshell without leaking global variables, detect multi-distro OS families and package managers without silent exit on non-Debian hosts, and own canonical `root_use()`.
+- Refactored `core/ui.sh` with `NO_COLOR`/TTY-aware `luopo_init_colors()`, EOF-safe `confirm()`, and reusable grouped submenu helpers (`ui_frame_line`, `ui_sep_line`, `ui_category_header`, `ui_confirm_yn`, `ui_dispatch_grouped_rows`, `ui_run_grouped_submenu`).
+- Refactored `core/logger.sh` for lazy directory creation and 1 MiB log rotation.
+- Extracted shared core system services into `core/pkg.sh`, `core/firewall.sh`, `core/ssh_system.sh`, and `core/docker_runtime.sh`, keeping `core/runtime.sh` as a lightweight loader and helper module.
+- Fixed POSIX `/usr/bin/install -*` passthrough, single-refresh batch package installation, non-destructive `fix_dpkg`, multi-network/host-network `DOCKER-USER` rule ordering, SSH port lockout protection, non-destructive `sshd_config.d` conflict handling with `sshd -t` validation/rollback, `bbr_off()` cleanup of `/etc/sysctl.d/99-luopo-bbr.conf`, and `pipefail`-safe crontab helpers.
+- Removed duplicate/colliding global helper definitions across `modules/luopo/ldnmp/`, `modules/luopo/system_tools/`, and `modules/luopo/app_marketplace/`, replaced `grep -oP` in LDNMP helpers with portable `awk`/`sed`, and wired `luopo_bbr_disable_alpine()` to `bbr_off()`.
+- Removed 6 dead accessor functions from `core/menu_registry.sh`.
+- Added `tests/core_runtime.sh` and updated `tests/smoke_menu.sh` to enforce single canonical `core/` definitions and zero global function collisions.
+
+### 2026-12-20 - Round 30 (Phase 2)
+
+Completed:
+- Wired `modules/system_update.sh` and `modules/system_cleanup.sh` to multi-distro `luopo_system_update_all` and `luopo_system_cleanup_all` in `core/pkg.sh`.
+- Upgraded `core/diagnose.sh` to stage system summary, logs, and recent journal output into a temporary directory and atomically publish a `.tar.gz` bundle under `LUOPO_BACKUP_DIR`.
+- Added `core/cli.sh` implementing `z <cmd>` subcommand routing (`info`, `update`, `clean`, `install`, `remove`, `uninstall`, service controls, module shortcuts, `app [id|slug]`, `ssh`, `swap`, `time`, `diagnose`, `help`, `version`), wired it into `toolkit.sh`, and synced `k_info()` in `system_tools/helpers/rendering.sh` to the single-source CLI help output.
+- Fixed `luopo_system_tools_current_swap_info()` to use `LC_ALL=C free -m` and replaced `tr | head` with `dd | tr | cut` in credential generation to avoid `SIGPIPE` failures.
+- Hardened `install.sh` (clean directory sync preserving `data/` and excluding local-only docs, overridable `LUOPO_BIN_PATH`, ownership-verified legacy `k` cleanup, and sourceable `main` guard).
+- Hardened `core/self_update.sh` (official GitHub raw installer URL, `AUTO_LAUNCH=0` to prevent nested interactive launches, EOF safety, action logging) and `core/uninstall.sh` (honest deletion reporting, ownership-verified legacy `k` and custom shortcut cleanup, EOF/cancel pause handling).
+- Updated `luopo_system_tools_set_shortcut()` to respect `LUOPO_BIN_PATH`, handle EOF, and guard `/usr/bin` symlink creation.
+- Refactored `modules/system_info.sh` with `luopo_sysinfo_*` namespacing, 40-char `====` framing, subshell-safe OS parsing, ARM64 CPU/frequency detection, `LC_ALL=C` memory parsing, consolidated network metadata probes, `/proc` guards, and bilingual `LANG_CHOICE` rendering.
+- Expanded `tests/core_runtime.sh` uniqueness scanning to root modules, added `tests/cli_runtime.sh`, and updated `tests/smoke_menu.sh` to prevent unconditional `k` deletion and retired short-link regressions.
+
+### 2026-12-20 - Round 30 (Phase 3)
+
+Completed:
+- Unified Menus `4` (`basic_tools`), `5` (`bbr_management`), `6` (`docker`), `7` (`warp_management`), `8` (`network_test`), and `11` (`workspace`) onto the single-array grouped menu engine in `core/ui.sh`, removing 16 dead field-getter functions and separate section arrays.
+- Eliminated `eval` execution in `basic_tools` (using safe `luopo_pkg_install`/`luopo_pkg_remove` token splitting and subshell directory isolation) and `network_test` (using temp-directory `luopo_network_test_run_remote` downloads and validated target input for `nexttrace`).
+- Removed `--no-check-certificate` and CWD script littering from `bbr_management/helpers.sh`, added EOF handling and `LUOPO_BBR_FORCE_MENU` testing support in `bbr_management/menu.sh`.
+- Removed duplicate loop-end pauses in `warp_management/menu.sh` and upgraded `luopo_warp_mode_menu()` to a clean EOF-safe loop with immediate `0` return.
+- Fixed `workspace` session deletion (`tmux kill-session` directly), added numbered selector + `(Y/N)` confirmation, switched `tmux_run`/`tmux_run_d` to positional args, guarded `.bashrc` SSH mode snippet with interactive TTY checks and marker-based atomic removal, and moved `send_stats` out of the redraw loop.
+- Namespaced `docker/parts/` internals, removed `ensure_apt` in favor of multi-distro `core/pkg.sh` and `install_docker`, added EOF guards and `DOCKER_ACTION_CANCELLED` pause suppression across all 6 Docker menus, added resource preview before `docker system prune`, fixed shell injection in volume backup/restore via `-e BACKUP_NAME`, added archive validation + rollback on Docker data restore, and implemented `luopo_docker_ssh_migrate()`.
+- Updated `tests/smoke_menu.sh` and expanded `tests/menu_runtime.sh` to verify all 6 grouped menus plus BBR/Docker EOF safety, zero-pause cancellation, cleanup preview, volume backup safety, custom package splitting, and `.bashrc` marker lifecycle.
+
+### 2026-12-20 - Round 30 (Phase 4)
+
+Completed:
+- Resolved all 31 active-vs-legacy numeric ID collisions in `app_marketplace/helpers.sh` via `luopo_app_marketplace_safe_legacy_id()` and pruned `LUOPO_APP_MARKETPLACE_LEGACY_IDS` to genuinely retired IDs only (retaining `[10]="60"`).
+- Rewrote `appno.txt` mutations in `native/common.sh` to use atomic `mktemp` + `awk` + `mv -f` replacement instead of in-place `sed -i`.
+- Fixed cross-module reverse-proxy lazy loading in `ldnmp/helpers_site.sh` (`ldnmp_install_status` / `nginx_install_status` load `sites/environment.sh` on demand) and guarded `ipv4_address` expansion and proxy error propagation in `native/common.sh`.
+- Replaced the 190-line `case` dispatcher in `app_marketplace/actions.sh` with a table-driven `LUOPO_APP_MARKETPLACE_ROUTES` map and per-group lazy loader (`luopo_app_marketplace_load_native_group`), plus on-demand `ldnmp/helpers_site.sh` fallback for standalone backup/restore calls.
+- Added declarative container, Compose, and remote-script drivers in `native/drivers.sh` (with `LUOPO_DOCKER_APP_ROOT`, secondary host-port conflict checks, Docker-daemon guard before uninstall, subshell `$PWD`-safe Compose execution, `-p` project isolation via `luopo_app_compose_resolve_project`, and `curl -fsSL` temp-file script execution).
+- Migrated all 46 apps across `panels.sh`, `ai_productivity.sh`, `files_media/*.sh`, and `network_security/*.sh` onto the shared drivers and unified all shared and custom Level-3 submenus to 40-char `ui_frame_line` single-column frames with EOF-safe input and immediate `0` return.
+- Applied app-specific fixes and feature restorations: `onepanel`/`nezha`/`safeline` safe script downloads without `-k` and strict status recording; `npm` and `openlist` post-install credential hints; `adguardhome`/`npm`/`syncthing` secondary port checks; `dify` and `karakeep` isolated Compose projects and `.env` preservation/secret generation; `immich` `IMMICH_PORT` + random `DB_PASSWORD`; `linkwarden` custom `NEXTAUTH_URL` preservation; `lucky` bounded startup wait and error propagation; `n8n` error propagation and uninstall proxy cleanup; `rustdesk` shared-image guard on uninstall; and multi-arch `snowdreamtech/frps` + `snowdreamtech/frpc` with restored `frpc` tunnel rule CRUD (`add`, `list`, `remove`, supporting both `[[proxies]]` and legacy `[service]` blocks).
+- Synced `tests/smoke_menu.sh`, `docs/DIRECTORY_STRUCTURE.md`, and expanded `tests/app_marketplace_runtime.sh` with collision isolation, Compose isolation/env preservation/`$PWD` safety, FRP CRUD/custom menu EOF, and proxy safety tests.
+
+### 2026-12-20 - Round 30 (Phase 5)
+
+Completed:
+- Hardened LDNMP helpers (`helpers_site.sh`, `helpers_install.sh`, `sites/environment.sh`): added `LUOPO_WEB_ROOT`, `luopo_ldnmp_validate_domain` path-traversal protection, `(Y/N)` repeat-domain confirmation, portable `awk` DB credential lookups replacing `grep -oP`, listener-only `ss` port-owner termination (no outbound connection kills), subshell `$PWD`-safe Compose operations, IP-SAN self-signed HTTPS support, and install-guard error propagation preventing `/home/web/docker-compose.yml` overwrites.
+- Extracted declarative site and proxied-container recipes into `modules/luopo/ldnmp/sites/recipes.sh`, migrating `php_cms.sh` and `apps_static.sh` onto reusable helpers with pull-before-remove and explicit `break_end` pauses on leaf actions.
+- Fixed LDNMP proxy/maintenance/UI modules: resolved unbound `$port` in `luopo_ldnmp_reverse_proxy_ip_port`, added `stream {}` auto-include + multi-backend/IPv6/`nginx -t` rollback in `actions_stream.sh`, restored Clone Domain / Alias Domain / phpMyAdmin / GoAccess / HTTP sites listing in `actions_site_status.sh`, added customizable CC parameters + Cloudflare Real-IP toggle in `actions_security.sh`, replaced stub Option 5 with real gzip/static-cache tuning + `nginx -t` rollback in `actions_optimization.sh`, added atomic backups, safe `chmod 600` scheduled remote backups, archive-validated rollback restore, and pull-before-remove PHP/MySQL/Redis updaters in `actions_maintenance.sh`.
+- Upgraded `modules/luopo/bbr_management/` into a cross-distro native BBR / BBRv3 manager with pure-`awk` x86_64 psABI detection (`luopo_bbr_detect_x86_64_level`), XanMod install/remove with last-kernel safety guard (`LUOPO_BOOT_DIR`), and optional TCPX suite access.
+- Hardened `modules/luopo/system_tools/` and unified Level-3 submenus to 40-char `ui_frame_line` single-column frames with EOF-safe reads and `(Y/N)` confirmations: removed render-time `sshd_config` mutation in `modify_ssh_port_menu`, switched SSH edits to `luopo_sshd_set_option`, fixed `iptables` Option 4 SSH lockout via `luopo_detect_ssh_port`, replaced `jhb.ovh` with native IPv6 recovery, added `visudo -cf` drop-in validation, literal `/etc/hosts` deletion preserving localhost, safe remote script downloads, inode-preserving `/etc/fstab` cleanup and `/`+`/boot` format protection, `0600` + delimiter-validated + `0`-cancel-safe atomic `rsync_tasks` and `ssh_manager`, ClamAV exit-code `1` warning handling, `$PWD`-isolated `file_menu`, and `LUOPO_*` test path overrides.
+- Updated `tests/core_runtime.sh` to scan untracked `modules/luopo/**/*.sh` for function collisions, added `tests/ldnmp_and_system_tools_runtime.sh`, wired it into `tests/smoke_menu.sh`, and synced `docs/DIRECTORY_STRUCTURE.md`.
+
+### 2026-12-20 - Round 30 (Phase 6)
+
+Completed:
+- Updated `luopo_cli_run_app()` in `core/cli.sh` to resolve slug handlers through `LUOPO_APP_MARKETPLACE_ROUTES` for per-group lazy loading (`z app <slug>`, `z frps`, `z frpc`), and replaced backslash-continued `case` patterns in `luopo_dispatch_cli()` with clean single-line `case` arms.
+- Fixed heredoc redirection order in `modules/luopo/system_tools/actions_access.sh` (`cat >>"$HOME/.bashrc" <<'EOF'`) and replaced literal tab characters in `tests/cli_runtime.sh` with `printf` escapes for strict `shfmt -i 2 -ci -bn` compliance.
+- Synchronized `README.md` and `README_en.md` (keeping `VERSION` at `26.12.11`) with `z <cmd>` CLI shortcuts, shared core services, unified 40-char grouped menu UI, declarative App Marketplace drivers, declarative LDNMP recipes, cross-distro BBR/XanMod BBRv3, and the 6-suite automated test setup.
+- Updated `docs/RUN_CHECKLIST.md` (current `12 -> 65` CLI help and valid option numbers, unified BBR/LDNMP/App Market/Docker checks) and `docs/VENDOR_DEPENDENCY_AUDIT.md` (Round 30 architecture refactor summary).
+- Verified syntax across all active `.sh` files (tracked and untracked), static LF/UTF-8/formatting checks, and full Windows preflight suite (`tests/smoke_menu.sh` + 5 runtime suites).

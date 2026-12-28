@@ -11,25 +11,17 @@ source "$LUOPO_WARP_DIR/registry.sh"
 source "$LUOPO_WARP_DIR/actions.sh"
 
 luopo_render_warp_menu() {
-  local section section_key section_title item number label group
-  echo "========================================"
+  ui_frame_line
   echo "WARP管理"
-  echo "========================================"
-  for section in "${LUOPO_WARP_SECTIONS[@]}"; do
-    IFS='|' read -r section_key section_title <<<"$section"
-    echo "[ ${section_title} ]"
-    for item in "${LUOPO_WARP_ITEMS[@]}"; do
-      IFS='|' read -r number label _ group <<<"$item"
-      [[ "$group" == "$section_key" ]] || continue
-      menu_item "$number" "$label"
-    done
-    echo "----------------------------------------"
-  done
-  echo " 0.  返回主菜单"
-  echo "========================================"
+  ui_frame_line
+  render_grouped_menu_rows "${gl_kjlan:-}" "${LUOPO_WARP_ITEMS[@]}"
+  ui_sep_line "${gl_kjlan:-}"
+  printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "0." "${gl_bai:-}" "返回主菜单" "${gl_bai:-}"
+  ui_frame_line
 }
 
 luopo_warp_management_menu() {
+  local sub_choice=""
   luopo_warp_bootstrap || return 1
 
   while true; do
@@ -39,7 +31,5 @@ luopo_warp_management_menu() {
     if ! luopo_warp_dispatch_choice "$sub_choice"; then
       return 0
     fi
-    echo
-    read -r -p "按回车继续..." _
   done
 }

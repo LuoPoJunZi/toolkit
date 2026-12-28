@@ -5,15 +5,14 @@ set -euo pipefail
 
 luopo_app_marketplace_filebrowser_install() {
   local app_port="$1"
-  docker rm -f filebrowser >/dev/null 2>&1 || true
-  docker run -d \
-    --name filebrowser \
-    --restart=always \
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_install "filebrowser" "hurlenko/filebrowser" \
+    "${app_root}/filebrowser/data;${app_root}/filebrowser/config" "-" "-" -- \
     -p "${app_port}:8080" \
-    -v /home/docker/filebrowser/data:/data \
-    -v /home/docker/filebrowser/config:/config \
-    -e FB_BASEURL=/filebrowser \
-    hurlenko/filebrowser
+    -v "${app_root}/filebrowser/data:/data" \
+    -v "${app_root}/filebrowser/config:/config" \
+    -e FB_BASEURL=/filebrowser
 }
 
 luopo_app_marketplace_filebrowser_update() {
@@ -25,10 +24,10 @@ luopo_app_marketplace_filebrowser_update() {
 }
 
 luopo_app_marketplace_filebrowser_uninstall() {
-  docker rm -f filebrowser >/dev/null 2>&1 || true
-  docker rmi -f hurlenko/filebrowser >/dev/null 2>&1 || true
-  rm -rf /home/docker/filebrowser
-  echo "应用已卸载"
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_uninstall "filebrowser" "${app_root}/filebrowser" \
+    "hurlenko/filebrowser"
 }
 
 luopo_app_marketplace_filebrowser_post_install() {
@@ -52,18 +51,15 @@ luopo_app_marketplace_filebrowser_menu() {
 
 luopo_app_marketplace_zfile_install() {
   local app_port="$1"
-  mkdir -p /home/docker/zfile/db /home/docker/zfile/logs /home/docker/zfile/file
-  touch /home/docker/zfile/application.properties
-  docker rm -f zfile >/dev/null 2>&1 || true
-  docker run -d \
-    --name=zfile \
-    --restart=always \
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_install "zfile" "zhaojun1998/zfile:latest" \
+    "${app_root}/zfile/db;${app_root}/zfile/logs;${app_root}/zfile/file;file:${app_root}/zfile/application.properties" "-" "-" -- \
     -p "${app_port}:8080" \
-    -v /home/docker/zfile/db:/root/.zfile-v4/db \
-    -v /home/docker/zfile/logs:/root/.zfile-v4/logs \
-    -v /home/docker/zfile/file:/data/file \
-    -v /home/docker/zfile/application.properties:/root/.zfile-v4/application.properties \
-    zhaojun1998/zfile:latest
+    -v "${app_root}/zfile/db:/root/.zfile-v4/db" \
+    -v "${app_root}/zfile/logs:/root/.zfile-v4/logs" \
+    -v "${app_root}/zfile/file:/data/file" \
+    -v "${app_root}/zfile/application.properties:/root/.zfile-v4/application.properties"
 }
 
 luopo_app_marketplace_zfile_update() {
@@ -75,10 +71,10 @@ luopo_app_marketplace_zfile_update() {
 }
 
 luopo_app_marketplace_zfile_uninstall() {
-  docker rm -f zfile >/dev/null 2>&1 || true
-  docker rmi -f zhaojun1998/zfile:latest >/dev/null 2>&1 || true
-  rm -rf /home/docker/zfile
-  echo "应用已卸载"
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_uninstall "zfile" "${app_root}/zfile" \
+    "zhaojun1998/zfile:latest"
 }
 
 luopo_app_marketplace_zfile_menu() {
@@ -97,14 +93,14 @@ luopo_app_marketplace_zfile_menu() {
 
 luopo_app_marketplace_dufs_install() {
   local app_port="$1"
-  mkdir -p /home/docker/dufs
-  docker rm -f dufs >/dev/null 2>&1 || true
-  docker run -d \
-    --name dufs \
-    --restart=always \
-    -v /home/docker/dufs:/data \
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_install "dufs" "sigoden/dufs" \
+    "${app_root}/dufs" "-" "-" -- \
+    -v "${app_root}/dufs:/data" \
     -p "${app_port}:5000" \
-    sigoden/dufs /data -A
+    -- \
+    /data -A
 }
 
 luopo_app_marketplace_dufs_update() {
@@ -116,10 +112,10 @@ luopo_app_marketplace_dufs_update() {
 }
 
 luopo_app_marketplace_dufs_uninstall() {
-  docker rm -f dufs >/dev/null 2>&1 || true
-  docker rmi -f sigoden/dufs >/dev/null 2>&1 || true
-  rm -rf /home/docker/dufs
-  echo "应用已卸载"
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_uninstall "dufs" "${app_root}/dufs" \
+    "sigoden/dufs"
 }
 
 luopo_app_marketplace_dufs_menu() {
@@ -138,18 +134,16 @@ luopo_app_marketplace_dufs_menu() {
 
 luopo_app_marketplace_syncthing_install() {
   local app_port="$1"
-  mkdir -p /home/docker/syncthing
-  docker rm -f syncthing >/dev/null 2>&1 || true
-  docker run -d \
-    --name=syncthing \
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_install "syncthing" "syncthing/syncthing:latest" \
+    "${app_root}/syncthing" "-" "22000|Syncthing 同步端口冲突" -- \
     --hostname=my-syncthing \
-    --restart=always \
     -p "${app_port}:8384" \
     -p 22000:22000/tcp \
     -p 22000:22000/udp \
     -p 21027:21027/udp \
-    -v /home/docker/syncthing:/var/syncthing \
-    syncthing/syncthing:latest
+    -v "${app_root}/syncthing:/var/syncthing"
 }
 
 luopo_app_marketplace_syncthing_update() {
@@ -161,10 +155,10 @@ luopo_app_marketplace_syncthing_update() {
 }
 
 luopo_app_marketplace_syncthing_uninstall() {
-  docker rm -f syncthing >/dev/null 2>&1 || true
-  docker rmi -f syncthing/syncthing:latest >/dev/null 2>&1 || true
-  rm -rf /home/docker/syncthing
-  echo "应用已卸载"
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_uninstall "syncthing" "${app_root}/syncthing" \
+    "syncthing/syncthing:latest"
 }
 
 luopo_app_marketplace_syncthing_menu() {
@@ -183,15 +177,15 @@ luopo_app_marketplace_syncthing_menu() {
 
 luopo_app_marketplace_openlist_install() {
   local app_port="$1"
-  mkdir -p /home/docker/openlist
-  chmod -R 777 /home/docker/openlist
-  docker rm -f openlist >/dev/null 2>&1 || true
-  docker run -d \
-    --name openlist \
-    --restart=always \
-    -v /home/docker/openlist:/opt/openlist/data \
-    -p "${app_port}:5244" \
-    openlistteam/openlist:latest-aria2
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_install "openlist" "openlistteam/openlist:latest-aria2" \
+    "${app_root}/openlist" "777" "-" -- \
+    -e PUID=0 \
+    -e PGID=0 \
+    -e UMASK=022 \
+    -v "${app_root}/openlist:/opt/openlist/data" \
+    -p "${app_port}:5244"
 }
 
 luopo_app_marketplace_openlist_update() {
@@ -203,10 +197,14 @@ luopo_app_marketplace_openlist_update() {
 }
 
 luopo_app_marketplace_openlist_uninstall() {
-  docker rm -f openlist >/dev/null 2>&1 || true
-  docker rmi -f openlistteam/openlist:latest-aria2 >/dev/null 2>&1 || true
-  rm -rf /home/docker/openlist
-  echo "应用已卸载"
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_uninstall "openlist" "${app_root}/openlist" \
+    "openlistteam/openlist:latest-aria2"
+}
+
+luopo_app_marketplace_openlist_post_install() {
+  echo "生成随机管理员密码命令: docker exec openlist ./openlist admin random"
 }
 
 luopo_app_marketplace_openlist_menu() {
@@ -220,5 +218,6 @@ luopo_app_marketplace_openlist_menu() {
     "官网介绍: https://github.com/OpenListTeam/OpenList" \
     "luopo_app_marketplace_openlist_install" \
     "luopo_app_marketplace_openlist_update" \
-    "luopo_app_marketplace_openlist_uninstall"
+    "luopo_app_marketplace_openlist_uninstall" \
+    "luopo_app_marketplace_openlist_post_install"
 }

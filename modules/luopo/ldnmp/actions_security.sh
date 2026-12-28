@@ -2,36 +2,50 @@
 set -euo pipefail
 
 luopo_ldnmp_security() {
+  local sub_choice
   root_use || return 1
   while true; do
     clear
+    ui_frame_line
     echo "LDNMP环境防护"
-    echo "------------------------"
+    ui_frame_line
     if command -v fail2ban-client >/dev/null 2>&1; then
       fail2ban-client status 2>/dev/null || true
     else
       echo "Fail2ban: 未安装"
     fi
-    echo "------------------------"
-    echo "1. 安装/更新 Fail2ban 防护"
-    echo "2. 查看 SSH 拦截记录"
-    echo "3. 查看 Nginx 拦截记录"
-    echo "4. 实时查看 Fail2ban 日志"
-    echo "5. 清除所有拉黑 IP"
-    echo "9. 卸载 Fail2ban"
-    echo "------------------------"
-    echo "0. 返回上一级选单"
-    echo "------------------------"
-    read -r -p "请输入你的选择: " sub_choice
+    ui_sep_line "${gl_huang:-}"
+    ui_category_header "CC 与入侵防护" "${gl_huang:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_huang:-}" "1." "${gl_bai:-}" "安装/更新 Fail2ban CC 防护" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_huang:-}" "2." "${gl_bai:-}" "查看 SSH 拦截记录" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_huang:-}" "3." "${gl_bai:-}" "查看 Nginx 拦截记录" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_huang:-}" "4." "${gl_bai:-}" "查看最近 Fail2ban 日志" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_huang:-}" "5." "${gl_bai:-}" "清除所有拉黑 IP" "${gl_bai:-}"
+    ui_sep_line "${gl_huang:-}"
+    ui_category_header "Cloudflare 真实 IP" "${gl_huang:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_huang:-}" "6." "${gl_bai:-}" "开启 Cloudflare 真实访客 IP 还原" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_huang:-}" "7." "${gl_bai:-}" "关闭 Cloudflare 真实访客 IP 还原" "${gl_bai:-}"
+    ui_sep_line "${gl_huang:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_huang:-}" "9." "${gl_bai:-}" "卸载 Fail2ban" "${gl_bai:-}"
+    ui_sep_line "${gl_huang:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_huang:-}" "0." "${gl_bai:-}" "返回上一级选单" "${gl_bai:-}"
+    ui_frame_line
+    read -r -p "请输入你的选择: " sub_choice || return 0
     case "$sub_choice" in
       1) luopo_ldnmp_fail2ban_install ;;
       2) fail2ban-client status sshd 2>/dev/null || echo "未检测到 sshd jail" ;;
       3) fail2ban-client status nginx-docker-cc 2>/dev/null || fail2ban-client status 2>/dev/null || true ;;
-      4) tail -f /var/log/fail2ban.log ;;
+      4) tail -n 100 /var/log/fail2ban.log 2>/dev/null || echo "未找到 /var/log/fail2ban.log" ;;
       5) luopo_ldnmp_fail2ban_unban_all ;;
+      6) luopo_ldnmp_cloudflare_realip_enable ;;
+      7) luopo_ldnmp_cloudflare_realip_disable ;;
       9)
-        remove fail2ban
-        systemctl disable --now fail2ban 2>/dev/null || true
+        if ui_confirm_yn "确认卸载 Fail2ban 并停用防护？"; then
+          systemctl disable --now fail2ban 2>/dev/null || true
+          remove fail2ban
+        else
+          echo "已取消"
+        fi
         ;;
       0) return 0 ;;
       *)
@@ -44,21 +58,41 @@ luopo_ldnmp_security() {
 }
 
 luopo_ldnmp_fail2ban_install() {
-  install fail2ban curl wget
-  mkdir -p /etc/fail2ban/filter.d /etc/fail2ban/jail.d
-  curl -fsSL "${gh_proxy}raw.githubusercontent.com/kejilion/sh/main/fail2ban-nginx-cc.conf" -o /etc/fail2ban/filter.d/fail2ban-nginx-cc.conf || true
-  cat >/etc/fail2ban/jail.d/luopo-nginx-docker-cc.conf <<'EOF'
+  local maxretry findtime bantime web_root
+  web_root="$(luopo_ldnmp_web_root)"
+  read -r -p "请输入触发封禁请求次数 maxretry [默认 300]: " maxretry || return 0
+  read -r -p "请输入统计时间窗口秒数 findtime [默认 60]: " findtime || return 0
+  read -r -p "请输入封禁时长秒数 bantime [默认 3600]: " bantime || return 0
+  maxretry="${maxretry:-300}"
+  findtime="${findtime:-60}"
+  bantime="${bantime:-3600}"
+  if [[ ! "$maxretry" =~ ^[0-9]+$ || ! "$findtime" =~ ^[0-9]+$ || ! "$bantime" =~ ^[0-9]+$ ]]; then
+    echo "CC 防护参数必须为正整数。" >&2
+    return 1
+  fi
+
+  install fail2ban curl || return 1
+  mkdir -p /etc/fail2ban/filter.d /etc/fail2ban/jail.d || return 1
+  if ! curl -fsSL "${gh_proxy:-}raw.githubusercontent.com/kejilion/sh/main/fail2ban-nginx-cc.conf" \
+    -o /etc/fail2ban/filter.d/fail2ban-nginx-cc.conf 2>/dev/null; then
+    cat >/etc/fail2ban/filter.d/fail2ban-nginx-cc.conf <<'EOF'
+[Definition]
+failregex = ^<HOST> -.*"(GET|POST|HEAD|PUT|DELETE).*HTTP.*"
+ignoreregex =
+EOF
+  fi
+  cat >/etc/fail2ban/jail.d/luopo-nginx-docker-cc.conf <<EOF
 [nginx-docker-cc]
 enabled = true
 filter = fail2ban-nginx-cc
-logpath = /home/web/log/nginx/access.log
-maxretry = 300
-findtime = 60
-bantime = 3600
+logpath = ${web_root}/log/nginx/access.log
+maxretry = ${maxretry}
+findtime = ${findtime}
+bantime = ${bantime}
 EOF
   systemctl enable --now fail2ban 2>/dev/null || service fail2ban restart 2>/dev/null || true
   fail2ban-client reload 2>/dev/null || true
-  echo "Fail2ban 防护已安装/更新"
+  echo "Fail2ban CC 防护已安装/更新 (maxretry=${maxretry}, findtime=${findtime}, bantime=${bantime})"
 }
 
 luopo_ldnmp_fail2ban_unban_all() {
@@ -71,4 +105,57 @@ luopo_ldnmp_fail2ban_unban_all() {
     fail2ban-client unban --all "$jail" >/dev/null 2>&1 || true
   done
   echo "已清除 Fail2ban 拉黑 IP"
+}
+
+luopo_ldnmp_cloudflare_realip_enable() {
+  local web_root conf_file
+  web_root="$(luopo_ldnmp_web_root)"
+  conf_file="${web_root}/conf.d/00-cloudflare-realip.conf"
+  mkdir -p "${web_root}/conf.d" || return 1
+  cat >"$conf_file" <<'EOF'
+# Generated by LuoPo VPS Toolkit - Cloudflare Real IP
+set_real_ip_from 173.245.48.0/20;
+set_real_ip_from 103.21.244.0/22;
+set_real_ip_from 103.22.200.0/22;
+set_real_ip_from 103.31.4.0/22;
+set_real_ip_from 141.101.64.0/18;
+set_real_ip_from 108.162.192.0/18;
+set_real_ip_from 190.93.240.0/20;
+set_real_ip_from 188.114.96.0/20;
+set_real_ip_from 197.234.240.0/22;
+set_real_ip_from 198.41.128.0/17;
+set_real_ip_from 162.158.0.0/15;
+set_real_ip_from 104.16.0.0/13;
+set_real_ip_from 104.24.0.0/14;
+set_real_ip_from 172.64.0.0/13;
+set_real_ip_from 131.0.72.0/22;
+set_real_ip_from 2400:cb00::/32;
+set_real_ip_from 2606:4700::/32;
+set_real_ip_from 2803:f800::/32;
+set_real_ip_from 2405:b500::/32;
+set_real_ip_from 2405:8100::/32;
+set_real_ip_from 2a06:98c0::/29;
+set_real_ip_from 2c0f:f248::/32;
+real_ip_header CF-Connecting-IP;
+EOF
+  if command -v docker >/dev/null 2>&1; then
+    if ! docker exec nginx nginx -t >/dev/null 2>&1; then
+      rm -f -- "$conf_file"
+      echo "Nginx 校验失败，已回滚 Cloudflare Real-IP 配置。" >&2
+      return 1
+    fi
+    docker exec nginx nginx -s reload >/dev/null 2>&1 || true
+  fi
+  echo "已开启 Cloudflare 真实访客 IP 还原"
+}
+
+luopo_ldnmp_cloudflare_realip_disable() {
+  local web_root conf_file
+  web_root="$(luopo_ldnmp_web_root)"
+  conf_file="${web_root}/conf.d/00-cloudflare-realip.conf"
+  rm -f -- "$conf_file"
+  if command -v docker >/dev/null 2>&1; then
+    docker exec nginx nginx -s reload >/dev/null 2>&1 || true
+  fi
+  echo "已关闭 Cloudflare 真实访客 IP 还原"
 }

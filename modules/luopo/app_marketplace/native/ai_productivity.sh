@@ -5,13 +5,12 @@ set -euo pipefail
 
 luopo_app_marketplace_uptime_kuma_install() {
   local app_port="$1"
-  docker rm -f uptime-kuma >/dev/null 2>&1 || true
-  docker run -d \
-    --name uptime-kuma \
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_install "uptime-kuma" "louislam/uptime-kuma:latest" \
+    "${app_root}/uptime-kuma/uptime-kuma-data" "-" "-" -- \
     -p "${app_port}:3001" \
-    -v /home/docker/uptime-kuma/uptime-kuma-data:/app/data \
-    --restart=always \
-    louislam/uptime-kuma:latest
+    -v "${app_root}/uptime-kuma/uptime-kuma-data:/app/data"
 }
 
 luopo_app_marketplace_uptime_kuma_update() {
@@ -23,10 +22,10 @@ luopo_app_marketplace_uptime_kuma_update() {
 }
 
 luopo_app_marketplace_uptime_kuma_uninstall() {
-  docker rm -f uptime-kuma >/dev/null 2>&1 || true
-  docker rmi -f louislam/uptime-kuma:latest >/dev/null 2>&1 || true
-  rm -rf /home/docker/uptime-kuma
-  echo "应用已卸载"
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_uninstall "uptime-kuma" "${app_root}/uptime-kuma" \
+    "louislam/uptime-kuma:latest"
 }
 
 luopo_app_marketplace_uptime_kuma_menu() {
@@ -45,14 +44,12 @@ luopo_app_marketplace_uptime_kuma_menu() {
 
 luopo_app_marketplace_beszel_install() {
   local app_port="$1"
-  mkdir -p /home/docker/beszel
-  docker rm -f beszel >/dev/null 2>&1 || true
-  docker run -d \
-    --name beszel \
-    --restart=always \
-    -v /home/docker/beszel:/beszel_data \
-    -p "${app_port}:8090" \
-    henrygd/beszel
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_install "beszel" "henrygd/beszel" \
+    "${app_root}/beszel" "-" "-" -- \
+    -v "${app_root}/beszel:/beszel_data" \
+    -p "${app_port}:8090"
 }
 
 luopo_app_marketplace_beszel_update() {
@@ -64,10 +61,10 @@ luopo_app_marketplace_beszel_update() {
 }
 
 luopo_app_marketplace_beszel_uninstall() {
-  docker rm -f beszel >/dev/null 2>&1 || true
-  docker rmi -f henrygd/beszel >/dev/null 2>&1 || true
-  rm -rf /home/docker/beszel
-  echo "应用已卸载"
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_uninstall "beszel" "${app_root}/beszel" \
+    "henrygd/beszel"
 }
 
 luopo_app_marketplace_beszel_menu() {
@@ -86,17 +83,15 @@ luopo_app_marketplace_beszel_menu() {
 
 luopo_app_marketplace_komari_install() {
   local app_port="$1"
-  mkdir -p /home/docker/komari
-  docker rm -f komari >/dev/null 2>&1 || true
-  docker run -d \
-    --name komari \
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_install "komari" "ghcr.io/komari-monitor/komari:latest" \
+    "${app_root}/komari" "-" "-" -- \
     -p "${app_port}:25774" \
-    -v /home/docker/komari:/app/data \
+    -v "${app_root}/komari:/app/data" \
     -e ADMIN_USERNAME=admin \
     -e ADMIN_PASSWORD=1212156 \
-    -e TZ=Asia/Shanghai \
-    --restart=always \
-    ghcr.io/komari-monitor/komari:latest
+    -e TZ=Asia/Shanghai
 }
 
 luopo_app_marketplace_komari_update() {
@@ -108,10 +103,10 @@ luopo_app_marketplace_komari_update() {
 }
 
 luopo_app_marketplace_komari_uninstall() {
-  docker rm -f komari >/dev/null 2>&1 || true
-  docker rmi -f ghcr.io/komari-monitor/komari:latest >/dev/null 2>&1 || true
-  rm -rf /home/docker/komari
-  echo "应用已卸载"
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_uninstall "komari" "${app_root}/komari" \
+    "ghcr.io/komari-monitor/komari:latest"
 }
 
 luopo_app_marketplace_komari_post_install() {
@@ -136,17 +131,15 @@ luopo_app_marketplace_komari_menu() {
 
 luopo_app_marketplace_stirling_pdf_install() {
   local app_port="$1"
-  mkdir -p /home/docker/s-pdf/trainingData /home/docker/s-pdf/extraConfigs /home/docker/s-pdf/logs
-  docker rm -f s-pdf >/dev/null 2>&1 || true
-  docker run -d \
-    --name s-pdf \
-    --restart=always \
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_install "s-pdf" "stirlingtools/stirling-pdf:latest" \
+    "${app_root}/s-pdf/trainingData;${app_root}/s-pdf/extraConfigs;${app_root}/s-pdf/logs" "-" "-" -- \
     -p "${app_port}:8080" \
-    -v /home/docker/s-pdf/trainingData:/usr/share/tesseract-ocr/5/tessdata \
-    -v /home/docker/s-pdf/extraConfigs:/configs \
-    -v /home/docker/s-pdf/logs:/logs \
-    -e DOCKER_ENABLE_SECURITY=false \
-    stirlingtools/stirling-pdf:latest
+    -v "${app_root}/s-pdf/trainingData:/usr/share/tesseract-ocr/5/tessdata" \
+    -v "${app_root}/s-pdf/extraConfigs:/configs" \
+    -v "${app_root}/s-pdf/logs:/logs" \
+    -e DOCKER_ENABLE_SECURITY=false
 }
 
 luopo_app_marketplace_stirling_pdf_update() {
@@ -158,10 +151,10 @@ luopo_app_marketplace_stirling_pdf_update() {
 }
 
 luopo_app_marketplace_stirling_pdf_uninstall() {
-  docker rm -f s-pdf >/dev/null 2>&1 || true
-  docker rmi -f stirlingtools/stirling-pdf:latest frooodle/s-pdf:latest >/dev/null 2>&1 || true
-  rm -rf /home/docker/s-pdf
-  echo "应用已卸载"
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_uninstall "s-pdf" "${app_root}/s-pdf" \
+    "stirlingtools/stirling-pdf:latest" "frooodle/s-pdf:latest"
 }
 
 luopo_app_marketplace_stirling_pdf_menu() {
@@ -180,14 +173,12 @@ luopo_app_marketplace_stirling_pdf_menu() {
 
 luopo_app_marketplace_drawio_install() {
   local app_port="$1"
-  mkdir -p /home/docker/drawio
-  docker rm -f drawio >/dev/null 2>&1 || true
-  docker run -d \
-    --name drawio \
-    --restart=always \
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_install "drawio" "jgraph/drawio" \
+    "${app_root}/drawio" "-" "-" -- \
     -p "${app_port}:8080" \
-    -v /home/docker/drawio:/var/lib/drawio \
-    jgraph/drawio
+    -v "${app_root}/drawio:/var/lib/drawio"
 }
 
 luopo_app_marketplace_drawio_update() {
@@ -199,10 +190,10 @@ luopo_app_marketplace_drawio_update() {
 }
 
 luopo_app_marketplace_drawio_uninstall() {
-  docker rm -f drawio >/dev/null 2>&1 || true
-  docker rmi -f jgraph/drawio >/dev/null 2>&1 || true
-  rm -rf /home/docker/drawio
-  echo "应用已卸载"
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_uninstall "drawio" "${app_root}/drawio" \
+    "jgraph/drawio"
 }
 
 luopo_app_marketplace_drawio_menu() {
@@ -221,12 +212,8 @@ luopo_app_marketplace_drawio_menu() {
 
 luopo_app_marketplace_it_tools_install() {
   local app_port="$1"
-  docker rm -f it-tools >/dev/null 2>&1 || true
-  docker run -d \
-    --name it-tools \
-    --restart=always \
-    -p "${app_port}:80" \
-    corentinth/it-tools:latest
+  luopo_app_driver_container_install "it-tools" "corentinth/it-tools:latest" "-" "-" "-" -- \
+    -p "${app_port}:80"
 }
 
 luopo_app_marketplace_it_tools_update() {
@@ -238,9 +225,8 @@ luopo_app_marketplace_it_tools_update() {
 }
 
 luopo_app_marketplace_it_tools_uninstall() {
-  docker rm -f it-tools >/dev/null 2>&1 || true
-  docker rmi -f corentinth/it-tools:latest >/dev/null 2>&1 || true
-  echo "应用已卸载"
+  luopo_app_driver_container_uninstall "it-tools" "-" \
+    "corentinth/it-tools:latest"
 }
 
 luopo_app_marketplace_it_tools_menu() {
@@ -260,7 +246,9 @@ luopo_app_marketplace_it_tools_menu() {
 luopo_app_marketplace_gpt_load_install() {
   local app_port="$1"
   local app_passwd="${2:-}"
-  local auth_file="/home/docker/gpt-load/auth_key"
+  local app_root auth_file
+  app_root="$(luopo_app_data_root)"
+  auth_file="${app_root}/gpt-load/auth_key"
 
   if [[ -z "$app_passwd" && -f "$auth_file" ]]; then
     app_passwd="$(cat "$auth_file")"
@@ -269,24 +257,21 @@ luopo_app_marketplace_gpt_load_install() {
     app_passwd="$(luopo_app_marketplace_native_container_env gpt-load AUTH_KEY || true)"
   fi
   if [[ -z "$app_passwd" ]]; then
-    read -r -p "设置 gpt-load 登录密钥（建议 sk- 开头）: " app_passwd
+    read -r -p "设置 gpt-load 登录密钥（建议 sk- 开头）: " app_passwd || return 1
   fi
   if [[ -z "$app_passwd" ]]; then
     echo "登录密钥不能为空"
     return 1
   fi
 
-  mkdir -p /home/docker/gpt-load/data
-  printf '%s\n' "$app_passwd" >"$auth_file"
-  chmod 600 "$auth_file"
-  docker rm -f gpt-load >/dev/null 2>&1 || true
-  docker run -d \
-    --name gpt-load \
-    --restart=always \
+  mkdir -p "${app_root}/gpt-load/data" || return 1
+  printf '%s\n' "$app_passwd" >"$auth_file" || return 1
+  chmod 600 "$auth_file" || return 1
+  luopo_app_driver_container_install "gpt-load" "tbphp/gpt-load:latest" \
+    "${app_root}/gpt-load/data" "-" "-" -- \
     -p "${app_port}:3001" \
-    -e AUTH_KEY="${app_passwd}" \
-    -v /home/docker/gpt-load/data:/app/data \
-    tbphp/gpt-load:latest
+    -e "AUTH_KEY=${app_passwd}" \
+    -v "${app_root}/gpt-load/data:/app/data"
 }
 
 luopo_app_marketplace_gpt_load_update() {
@@ -298,10 +283,10 @@ luopo_app_marketplace_gpt_load_update() {
 }
 
 luopo_app_marketplace_gpt_load_uninstall() {
-  docker rm -f gpt-load >/dev/null 2>&1 || true
-  docker rmi -f tbphp/gpt-load:latest >/dev/null 2>&1 || true
-  rm -rf /home/docker/gpt-load
-  echo "应用已卸载"
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_uninstall "gpt-load" "${app_root}/gpt-load" \
+    "tbphp/gpt-load:latest"
 }
 
 luopo_app_marketplace_gpt_load_menu() {
@@ -320,14 +305,12 @@ luopo_app_marketplace_gpt_load_menu() {
 
 luopo_app_marketplace_openwebui_install() {
   local app_port="$1"
-  mkdir -p /home/docker/open-webui
-  docker rm -f open-webui >/dev/null 2>&1 || true
-  docker run -d \
-    --name open-webui \
-    --restart=always \
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_install "open-webui" "ghcr.io/open-webui/open-webui:main" \
+    "${app_root}/open-webui" "-" "-" -- \
     -p "${app_port}:8080" \
-    -v /home/docker/open-webui:/app/backend/data \
-    ghcr.io/open-webui/open-webui:main
+    -v "${app_root}/open-webui:/app/backend/data"
 }
 
 luopo_app_marketplace_openwebui_update() {
@@ -339,10 +322,10 @@ luopo_app_marketplace_openwebui_update() {
 }
 
 luopo_app_marketplace_openwebui_uninstall() {
-  docker rm -f open-webui >/dev/null 2>&1 || true
-  docker rmi -f ghcr.io/open-webui/open-webui:main >/dev/null 2>&1 || true
-  rm -rf /home/docker/open-webui
-  echo "应用已卸载"
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_uninstall "open-webui" "${app_root}/open-webui" \
+    "ghcr.io/open-webui/open-webui:main"
 }
 
 luopo_app_marketplace_openwebui_menu() {
@@ -363,7 +346,9 @@ luopo_app_marketplace_n8n_install() {
   local app_port="$1"
   local app_domain="${2:-}"
   local configure_proxy="0"
-  local domain_file="/home/docker/n8n/domain.conf"
+  local app_root domain_file
+  app_root="$(luopo_app_data_root)"
+  domain_file="${app_root}/n8n/domain.conf"
 
   if [[ -z "$app_domain" && -f "$domain_file" ]]; then
     app_domain="$(cat "$domain_file")"
@@ -372,31 +357,31 @@ luopo_app_marketplace_n8n_install() {
     app_domain="$(luopo_app_marketplace_native_container_env n8n N8N_HOST || true)"
   fi
   if [[ -z "$app_domain" ]]; then
-    luopo_app_marketplace_add_yuming
-    app_domain="$yuming"
+    luopo_app_marketplace_add_yuming || return 1
+    app_domain="${yuming:-}"
+    if [[ -z "$app_domain" || "$app_domain" == "0" ]]; then
+      echo "已取消 n8n 安装。"
+      return 1
+    fi
     configure_proxy="1"
   fi
 
-  mkdir -p /home/docker/n8n
-  chmod -R 777 /home/docker/n8n
-  printf '%s\n' "$app_domain" >"$domain_file"
-  docker rm -f n8n >/dev/null 2>&1 || true
-  docker run -d \
-    --name n8n \
-    --restart=always \
+  mkdir -p "${app_root}/n8n" || return 1
+  chmod -R 777 "${app_root}/n8n" || return 1
+  printf '%s\n' "$app_domain" >"$domain_file" || return 1
+  luopo_app_driver_container_install "n8n" "docker.n8n.io/n8nio/n8n" "-" "-" "-" -- \
     -p "${app_port}:5678" \
-    -v /home/docker/n8n:/home/node/.n8n \
-    -e N8N_HOST="${app_domain}" \
+    -v "${app_root}/n8n:/home/node/.n8n" \
+    -e "N8N_HOST=${app_domain}" \
     -e N8N_PORT=5678 \
     -e N8N_PROTOCOL=https \
-    -e WEBHOOK_URL="https://${app_domain}/" \
-    docker.n8n.io/n8nio/n8n
+    -e "WEBHOOK_URL=https://${app_domain}/" || return 1
 
-  luopo_app_marketplace_ip_address
   if [[ "$configure_proxy" == "1" ]]; then
-    luopo_ldnmp_proxy_site "${app_domain}" 127.0.0.1 "${app_port}"
+    luopo_ldnmp_proxy_site "${app_domain}" 127.0.0.1 "${app_port}" || return 1
+    luopo_app_marketplace_ip_address
+    luopo_app_marketplace_block_container_port n8n "${ipv4_address:-}"
   fi
-  luopo_app_marketplace_block_container_port n8n "$ipv4_address"
 }
 
 luopo_app_marketplace_n8n_update() {
@@ -408,10 +393,19 @@ luopo_app_marketplace_n8n_update() {
 }
 
 luopo_app_marketplace_n8n_uninstall() {
-  docker rm -f n8n >/dev/null 2>&1 || true
-  docker rmi -f docker.n8n.io/n8nio/n8n >/dev/null 2>&1 || true
-  rm -rf /home/docker/n8n
-  echo "应用已卸载"
+  local app_root domain_file saved_domain=""
+  app_root="$(luopo_app_data_root)"
+  domain_file="${app_root}/n8n/domain.conf"
+  if [[ -f "$domain_file" ]]; then
+    saved_domain="$(cat "$domain_file")"
+  fi
+  if [[ -n "$saved_domain" ]]; then
+    luopo_app_marketplace_ip_address
+    luopo_app_marketplace_delete_proxy_domain "$saved_domain"
+    luopo_app_marketplace_clear_container_rules n8n "${ipv4_address:-}"
+  fi
+  luopo_app_driver_container_uninstall "n8n" "${app_root}/n8n" \
+    "docker.n8n.io/n8nio/n8n"
 }
 
 luopo_app_marketplace_n8n_menu() {
@@ -430,16 +424,24 @@ luopo_app_marketplace_n8n_menu() {
 
 luopo_app_marketplace_dify_install() {
   local app_port="$1"
-  install git
-  luopo_app_marketplace_native_repo_sync "${gh_proxy}github.com/langgenius/dify.git" /home/docker/dify || return 1
-  cd /home/docker/dify/docker || return 1
-  [[ -f .env ]] || cp .env.example .env
-  luopo_app_marketplace_native_set_env_value .env EXPOSE_NGINX_PORT "${app_port}"
-  luopo_app_marketplace_native_set_env_value .env EXPOSE_NGINX_SSL_PORT "8858"
-  docker compose pull || return 1
-  docker compose up -d --remove-orphans || return 1
-  chown -R 1001:1001 /home/docker/dify/docker/volumes/app/storage 2>/dev/null || true
-  chmod -R 755 /home/docker/dify/docker/volumes/app/storage 2>/dev/null || true
+  local app_root compose_dir env_file project_name
+  app_root="$(luopo_app_data_root)"
+  compose_dir="${app_root}/dify/docker"
+  env_file="${compose_dir}/.env"
+
+  install git || return 1
+  luopo_app_marketplace_native_repo_sync "${gh_proxy:-}github.com/langgenius/dify.git" "${app_root}/dify" || return 1
+  if [[ ! -f "$env_file" ]]; then
+    cp "${compose_dir}/.env.example" "$env_file" || return 1
+  fi
+  luopo_app_marketplace_native_set_env_value "$env_file" EXPOSE_NGINX_PORT "${app_port}" || return 1
+  if ! grep -q '^EXPOSE_NGINX_SSL_PORT=' "$env_file" 2>/dev/null; then
+    luopo_app_marketplace_native_set_env_value "$env_file" EXPOSE_NGINX_SSL_PORT "8858" || return 1
+  fi
+  project_name="$(luopo_app_compose_resolve_project "dify" "dify-nginx-1" "docker-nginx-1")"
+  luopo_app_driver_compose_up "$compose_dir" "$project_name" || return 1
+  chown -R 1001:1001 "${compose_dir}/volumes/app/storage" 2>/dev/null || true
+  chmod -R 755 "${compose_dir}/volumes/app/storage" 2>/dev/null || true
 }
 
 luopo_app_marketplace_dify_update() {
@@ -448,18 +450,21 @@ luopo_app_marketplace_dify_update() {
 }
 
 luopo_app_marketplace_dify_uninstall() {
-  if [[ -d /home/docker/dify/docker ]]; then
-    cd /home/docker/dify/docker && docker compose down --rmi all
-  fi
-  rm -rf /home/docker/dify
-  echo "应用已卸载"
+  local app_root project_name
+  app_root="$(luopo_app_data_root)"
+  project_name="$(luopo_app_compose_resolve_project "dify" "dify-nginx-1" "docker-nginx-1")"
+  luopo_app_driver_compose_down "${app_root}/dify/docker" "$project_name" "${app_root}/dify"
 }
 
 luopo_app_marketplace_dify_menu() {
+  local container_name="dify-nginx-1"
+  if command -v docker >/dev/null 2>&1 && docker inspect --type container docker-nginx-1 >/dev/null 2>&1; then
+    container_name="docker-nginx-1"
+  fi
   luopo_app_marketplace_native_docker_app_menu \
     "41" \
     "Dify大模型知识库" \
-    "docker-nginx-1" \
+    "$container_name" \
     "" \
     "8058" \
     "开源 LLM 应用开发平台，支持知识库、工作流与 Agent。" \
@@ -471,16 +476,19 @@ luopo_app_marketplace_dify_menu() {
 
 luopo_app_marketplace_newapi_install() {
   local app_port="$1"
-  install git
-  luopo_app_marketplace_native_repo_sync "${gh_proxy}github.com/Calcium-Ion/new-api.git" /home/docker/new-api || return 1
-  cd /home/docker/new-api || return 1
+  local app_root compose_dir project_name
+  app_root="$(luopo_app_data_root)"
+  compose_dir="${app_root}/new-api"
+
+  install git || return 1
+  luopo_app_marketplace_native_repo_sync "${gh_proxy:-}github.com/Calcium-Ion/new-api.git" "$compose_dir" || return 1
   sed -i \
     -e "s/- \"3000:3000\"/- \"${app_port}:3000\"/g" \
     -e 's/container_name: redis/container_name: redis-new-api/g' \
     -e 's/container_name: mysql/container_name: mysql-new-api/g' \
-    docker-compose.yml
-  docker compose pull || return 1
-  docker compose up -d --remove-orphans || return 1
+    "${compose_dir}/docker-compose.yml" || return 1
+  project_name="$(luopo_app_compose_resolve_project "new-api" "new-api")"
+  luopo_app_driver_compose_up "$compose_dir" "$project_name"
 }
 
 luopo_app_marketplace_newapi_update() {
@@ -489,11 +497,10 @@ luopo_app_marketplace_newapi_update() {
 }
 
 luopo_app_marketplace_newapi_uninstall() {
-  if [[ -d /home/docker/new-api ]]; then
-    cd /home/docker/new-api && docker compose down --rmi all
-  fi
-  rm -rf /home/docker/new-api
-  echo "应用已卸载"
+  local app_root project_name
+  app_root="$(luopo_app_data_root)"
+  project_name="$(luopo_app_compose_resolve_project "new-api" "new-api")"
+  luopo_app_driver_compose_down "${app_root}/new-api" "$project_name" "${app_root}/new-api"
 }
 
 luopo_app_marketplace_newapi_menu() {

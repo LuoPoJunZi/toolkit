@@ -3,30 +3,25 @@ set -euo pipefail
 
 # SSH key and user table helpers.
 
-sshkey_on() {
-  sed -i \
-    -e 's/^\s*#\?\s*PermitRootLogin .*/PermitRootLogin prohibit-password/' \
-    -e 's/^\s*#\?\s*PasswordAuthentication .*/PasswordAuthentication no/' \
-    -e 's/^\s*#\?\s*PubkeyAuthentication .*/PubkeyAuthentication yes/' \
-    -e 's/^\s*#\?\s*ChallengeResponseAuthentication .*/ChallengeResponseAuthentication no/' \
-    /etc/ssh/sshd_config
-  rm -rf /etc/ssh/sshd_config.d/* /etc/ssh/ssh_config.d/* 2>/dev/null || true
-  restart_ssh
-  echo -e "${gl_lv}用户密钥登录模式已开启，已关闭密码登录模式，重连将会生效${gl_bai}"
-}
-
 add_sshkey() {
   chmod 700 "$HOME"
   mkdir -p "$HOME/.ssh"
   chmod 700 "$HOME/.ssh"
   touch "$HOME/.ssh/authorized_keys"
 
-  ssh-keygen -t ed25519 -C "luopo@toolkit" -f "$HOME/.ssh/sshkey" -N ""
+  if [[ -f "$HOME/.ssh/sshkey" ]]; then
+    if ! ui_confirm_yn "检测到已存在 $HOME/.ssh/sshkey，确认覆盖生成新密钥对？"; then
+      echo "已取消"
+      return 0
+    fi
+    rm -f -- "$HOME/.ssh/sshkey" "$HOME/.ssh/sshkey.pub"
+  fi
+  ssh-keygen -q -t ed25519 -C "luopo@toolkit" -f "$HOME/.ssh/sshkey" -N "" || return 1
   cat "$HOME/.ssh/sshkey.pub" >>"$HOME/.ssh/authorized_keys"
   chmod 600 "$HOME/.ssh/authorized_keys"
 
   luopo_system_tools_ip_address
-  echo -e "私钥信息已生成，务必复制保存，可保存成 ${gl_huang}${ipv4_address:-server}_ssh.key${gl_bai} 文件，用于后续 SSH 登录"
+  echo -e "私钥信息已生成，务必复制保存，可保存成 ${gl_huang:-}${ipv4_address:-server}_ssh.key${gl_bai:-} 文件，用于后续 SSH 登录"
   echo "--------------------------------"
   cat "$HOME/.ssh/sshkey"
   echo "--------------------------------"
@@ -183,16 +178,22 @@ create_user_with_sshkey() {
   chown -R "$new_username:$new_username" "/home/$new_username/.ssh" 2>/dev/null || true
   install sudo
   if [[ "$is_sudo" == "true" ]]; then
-    cat >"/etc/sudoers.d/$new_username" <<EOF
-$new_username ALL=(ALL) NOPASSWD:ALL
-EOF
-    chmod 440 "/etc/sudoers.d/$new_username"
+    local sudo_tmp sudo_target="/etc/sudoers.d/${new_username}"
+    sudo_tmp="$(mktemp)" || return 1
+    printf '%s ALL=(ALL) NOPASSWD:ALL\n' "$new_username" >"$sudo_tmp"
+    chmod 440 "$sudo_tmp"
+    if command -v visudo >/dev/null 2>&1 && ! visudo -cf "$sudo_tmp" >/dev/null 2>&1; then
+      rm -f -- "$sudo_tmp"
+      echo "sudoers 语法校验失败，未写入权限。" >&2
+      return 1
+    fi
+    mv -f -- "$sudo_tmp" "$sudo_target"
+    chmod 440 "$sudo_target"
   fi
 
-  sed -i '/^\s*#\?\s*UsePAM\s\+/d' /etc/ssh/sshd_config
-  echo 'UsePAM yes' >>/etc/ssh/sshd_config
+  luopo_sshd_set_option "UsePAM" "yes" || return 1
   passwd -l "$new_username" >/dev/null 2>&1 || true
-  restart_ssh
+  restart_ssh || return 1
   echo "用户 $new_username 创建完成"
 }
 

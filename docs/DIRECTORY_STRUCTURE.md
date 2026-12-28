@@ -14,7 +14,7 @@ This file describes the **current** repository layout after the native module mi
 
 ```text
 toolkit/
-├─ toolkit.sh                         # Entry script and internal command dispatcher
+├─ toolkit.sh                         # Entry script, language/CLI router, and rsync runner
 ├─ install.sh                         # Remote/local bootstrap installer
 ├─ .gitignore                         # Shared ignore rules
 ├─ .editorconfig                      # Editor whitespace and indentation rules
@@ -26,16 +26,22 @@ toolkit/
 ├─ CHANGELOG.md
 ├─ VERSION
 ├─ core/
+│  ├─ paths.sh                        # Centralized runtime, install, data, and log paths
+│  ├─ cli.sh                          # z <cmd> quick command router and help renderer
 │  ├─ menu.sh                         # Independent main-menu renderer and interactive loop
 │  ├─ menu_registry.sh                # Main menu registry
 │  ├─ menu_dispatcher.sh              # Main menu action dispatcher
-│  ├─ ui.sh                           # UI output and prompt helpers
-│  ├─ env.sh                          # OS/root checks
-│  ├─ logger.sh                       # action/error logs
-│  ├─ runtime.sh                      # shared runtime helpers
+│  ├─ ui.sh                           # UI output, palette, prompt, and grouped submenu helpers
+│  ├─ env.sh                          # Root guards and isolated multi-distro OS detection
+│  ├─ logger.sh                       # Lazy action/error logs with size rotation
+│  ├─ runtime.sh                      # Shared runtime loader and basic helpers
+│  ├─ pkg.sh                          # Multi-distro package, update, cleanup, and safe dpkg helpers
+│  ├─ firewall.sh                     # IP detection, SSH port detection, iptables, and DOCKER-USER rules
+│  ├─ ssh_system.sh                   # Crontab, disk/swap, IPv4/DNS, BBR, and atomic SSH config helpers
+│  ├─ docker_runtime.sh               # Docker readiness/install and tmux runtime helpers
 │  ├─ self_update.sh                  # self-update flow
 │  ├─ uninstall.sh                    # toolkit uninstall flow
-│  └─ diagnose.sh                     # diagnostics helpers
+│  └─ diagnose.sh                     # Atomic diagnostic bundle collector
 ├─ lang/
 │  ├─ zh_CN.sh
 │  └─ en_US.sh
@@ -66,6 +72,7 @@ toolkit/
 │     │  ├─ actions_sites.sh
 │     │  ├─ sites/
 │     │  │  ├─ environment.sh
+│     │  │  ├─ recipes.sh             # Declarative PHP and proxied-container site recipes
 │     │  │  ├─ php_cms.sh
 │     │  │  └─ apps_static.sh
 │     │  ├─ actions_proxy.sh
@@ -82,12 +89,13 @@ toolkit/
 │     ├─ app_marketplace/             # 10. app market
 │     │  ├─ menu.sh
 │     │  ├─ registry.sh
-│     │  ├─ actions.sh                # Dispatch and lazy native-app loading
-│     │  ├─ helpers.sh                # Menu rendering and per-render state cache
-│     │  ├─ native_apps.sh            # Native app loader, sourced after selection
+│     │  ├─ actions.sh                # Table-driven dispatch and per-group lazy loader
+│     │  ├─ helpers.sh                # Menu rendering, collision-safe legacy IDs, and cache
+│     │  ├─ native_apps.sh            # Full native app loader (used by CLI/tests)
 │     │  └─ native/                   # split native app implementations
 │     │     ├─ common.sh
 │     │     ├─ ports.sh               # Port validation, selection, detection, and atomic saving
+│     │     ├─ drivers.sh             # Declarative container, Compose, and script drivers
 │     │     ├─ panels.sh
 │     │     ├─ files_media.sh
 │     │     ├─ files_media/
@@ -146,8 +154,11 @@ toolkit/
 │  └─ preflight.ps1
 ├─ tests/
 │  ├─ smoke_menu.sh                   # Static routing checks and runtime suite entry
+│  ├─ core_runtime.sh                 # Core uniqueness, OS detection, pkg, SSH, DOCKER-USER, and logger tests
+│  ├─ cli_runtime.sh                  # CLI routing, install/update/uninstall, diagnostics, and system_info tests
 │  ├─ menu_runtime.sh                 # Lazy-loading, rendering, dispatch, and EOF behavior
-│  └─ app_marketplace_runtime.sh      # Port, failure-path, and backup/restore behavior
+│  ├─ app_marketplace_runtime.sh      # Port, failure-path, and backup/restore behavior
+│  └─ ldnmp_and_system_tools_runtime.sh # LDNMP, BBRv3, and system tools safety/EOF checks
 ├─ docs/
 │  ├─ DIRECTORY_STRUCTURE.md
 │  ├─ RUN_CHECKLIST.md
@@ -196,7 +207,7 @@ toolkit.sh
 - Main-menu entry wrappers lazy-load their business modules on first use; do not restore eager feature sourcing in `core/menu.sh`.
 - Arrays declared by lazily sourced modules must use `declare -gA` when they need to survive the loader's function scope.
 - Main and category menus parse each registry row with Bash `read`; avoid command substitutions for individual fields inside render loops.
-- The Site builder and System tools registries each store display order, category headings, labels, and action handlers in one ordered list. Their menus share the grouped renderer in `core/ui.sh`.
+- The Tools, WARP, Network test, Docker, Site builder, Workspace, and System tools menus each store display order, category headings, labels, and action handlers in one ordered list and share the grouped renderer in `core/ui.sh`.
 - App-market rendering builds its labels and installed-state lookup once per render; native app implementations load only after an app is selected.
 - Native app port helpers live in `app_marketplace/native/ports.sh`; diagnostics go to stderr so captured stdout remains a single validated port.
 - Shared app workflows handle failed dependencies, unavailable Docker, callbacks, and persistence explicitly rather than relying on `set -e` inside conditional calls.

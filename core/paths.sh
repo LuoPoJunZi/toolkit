@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="${ROOT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+
+LUOPO_INSTALL_DIR="${INSTALL_DIR:-/opt/luopo-toolkit}"
+LUOPO_BIN_PATH="${LUOPO_BIN_PATH:-/usr/local/bin/z}"
+LUOPO_DATA_DIR="${LUOPO_DATA_DIR:-$ROOT_DIR/data}"
+LUOPO_STATE_DIR="${LUOPO_STATE_DIR:-$LUOPO_DATA_DIR/state}"
+LUOPO_CACHE_DIR="${LUOPO_CACHE_DIR:-$LUOPO_DATA_DIR/cache}"
+LUOPO_BACKUP_DIR="${LUOPO_BACKUP_DIR:-$LUOPO_DATA_DIR/backups}"
+LUOPO_LOG_DIR="${LUOPO_LOG_DIR:-$ROOT_DIR/logs}"
+LUOPO_DOCKER_ROOT="${LUOPO_DOCKER_ROOT:-/home/docker}"
+LUOPO_WEB_ROOT="${LUOPO_WEB_ROOT:-/home/web}"

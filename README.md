@@ -42,6 +42,27 @@ z
 z en
 ```
 
+### 3) CLI 快捷命令
+
+```bash
+z help                                    # 查看全部快捷指令（与菜单 12 -> 65 同步）
+z version                                 # 查看工具箱版本
+z info                                    # 查看系统概览
+z diagnose                                # 收集原子打包的诊断日志 (.tar.gz)
+z update | z clean                        # 系统更新 / 系统清理
+z install <pkg...> | z remove <pkg...>    # 多发行版安装 / 卸载软件包
+z start|stop|restart|status|enable <svc...> # 服务控制 (systemctl/rc-service/service)
+z docker [install|ps|img|net|vol|status]  # Docker 快捷入口
+z web [status|opt]                        # LDNMP 站点状态与优化入口
+z app [id|slug]                           # 应用市场或直达指定应用
+z frps | z frpc                           # FRP 服务端 / 客户端管理
+z ssh [port|key|remote]                   # SSH 端口 / 密钥 / 远程连接
+z swap [MB]                               # 虚拟内存管理
+z port | z dns | z time [TZ]              # 防火墙 / DNS / 时区
+z dd | z nhyh | z trash | z backup        # 重装 / 内核优化 / 回收站 / 备份
+z rsync | z disk | z ssl                  # 远程同步 / 硬盘管理 / 站点与证书状态
+```
+
 ## 主菜单（当前实现）
 
 ```text
@@ -77,17 +98,13 @@ LuoPo VPS Toolkit v{VERSION} (快捷启动: z)
 
 ## 当前架构状态
 
-- 主入口：`toolkit.sh`
-- 主菜单：`core/menu.sh`
-- 主菜单注册：`core/menu_registry.sh`
-- 主菜单分发：`core/menu_dispatcher.sh`
-- 功能加载：主菜单仅加载轻量入口，业务模块在首次选择时按需加载
-- 菜单绘制：主菜单、基础工具、WARP、网络测试、建站管理、后台工作和系统工具直接解析注册项，减少子进程开销，输入结束时正常返回
+- 主入口与 CLI 路由：`toolkit.sh` + `core/cli.sh`（支持 `z <cmd>` 子命令直达，并与菜单 `12 -> 65` 共用同一份帮助输出）
+- 注册驱动菜单与统一 UI 引擎：`core/menu.sh`、`core/menu_registry.sh`、`core/menu_dispatcher.sh`、`core/ui.sh`（主菜单、二级及三级子菜单统一为 40 字符 `====` 单列分组风格，输入结束安全退出，危险操作统一 `(Y/N)` 确认，`0` 返回无多余暂停）
+- 共享核心服务层：`core/paths.sh`、`core/env.sh`、`core/pkg.sh`、`core/firewall.sh`、`core/ssh_system.sh`、`core/docker_runtime.sh`、`core/diagnose.sh`（优先适配 Ubuntu/Debian，同时兼容 `apt`/`dnf`/`yum`/`apk`/`pacman`/`zypper` 多发行版；内置 SSH 端口防失联保护、`sshd -t` 校验回滚、`DOCKER-USER` 防火墙规则顺序保护与原子 `.tar.gz` 诊断包）
 - 活动功能模块：`modules/luopo/`
-- 应用市场：首屏一次读取本地应用状态，具体应用实现仅在选择应用后加载
-- 应用缓存：使用全局关联数组，经过按需加载后仍保留标签、安装状态及旧编号兼容
-- 应用安装：共用流程校验端口并支持取消，依赖、下载、安装或状态保存失败时明确提示；端口配置通过临时文件替换
-- 应用备份：完整压缩后才显示为可用备份，还原前先检查压缩包，失败时不误报完成
+- 声明式应用市场（`modules/luopo/app_marketplace/`）：首屏单次读取本地状态，旧编号防冲突映射与原子 `appno.txt` 写入；通过 `LUOPO_APP_MARKETPLACE_ROUTES` 按分类懒加载（包括 `z app <slug>`、`z frps`、`z frpc`）；容器、Compose 与远端脚本统一复用 `native/drivers.sh` 声明式驱动，支持 Compose `-p` 项目隔离、保留 `.env` 与隔离 `$PWD`、副端口冲突检测、先拉取后重建及多架构 FRP（`snowdreamtech/frps`、`frpc`）穿透规则增删改查
+- 声明式建站管理（`modules/luopo/ldnmp/`）：PHP 与反代容器站点复用 `sites/recipes.sh` 配方，支持域名路径穿越校验、IP-SAN 自签 HTTPS、Stream 四层代理 `stream {}` 自动引入与 `nginx -t` 回滚、克隆/关联域名、phpMyAdmin、GoAccess、Cloudflare 真实 IP 及备份校验回滚还原
+- 自动化验证套件（`tests/`）：`smoke_menu.sh` 串联 `core_runtime.sh`、`cli_runtime.sh`、`menu_runtime.sh`、`app_marketplace_runtime.sh` 与 `ldnmp_and_system_tools_runtime.sh`
 - 保留但未启用：脚本中心代码 `modules/scripts_hub.sh` 与索引 `integrations/index.json`
 - 上游参考备份：`vendor/luopo.sh` 可本地保留，但不上传 GitHub
 
@@ -109,14 +126,14 @@ LuoPo VPS Toolkit v{VERSION} (快捷启动: z)
 | 菜单 | 主要能力 |
 | --- | --- |
 | 4. 基础工具 | 常用系统包、终端工具、编辑器、实用小工具与批量安装/卸载 |
-| 5. BBR管理 | BBR / BBRv3 相关管理与上游网络加速脚本接入 |
-| 6. Docker | Docker 安装升级、全局状态、容器/镜像/网络/卷编号选择管理、危险操作二次确认、IPv6、备份迁移还原 |
+| 5. BBR管理 | 跨发行版原生 BBR/FQ 开关、Debian/Ubuntu XanMod BBRv3（psABI v1–v3 检测与最后内核卸载保护）及可选 TCPX 综合脚本 |
+| 6. Docker | Docker 安装升级、全局状态、容器/镜像/网络/卷编号选择管理、清理预览与危险操作二次确认、IPv6、SSH 远程迁移及校验回滚备份还原 |
 | 7. WARP管理 | 接入上游 WARP 管理脚本 |
 | 8. 网络测试 | 解锁检测、回程测试、测速脚本、硬件性能与综合测评 |
-| 9. 建站管理 | LDNMP、WordPress、站点反代、重定向、全站备份恢复、防护优化 |
-| 10. 应用市场 | 本地维护应用清单，提供 Docker 应用安装、保留配置更新、卸载与数据备份还原 |
+| 9. 建站管理 | LDNMP、声明式站点配方、反代/重定向、Stream 四层代理（含 `nginx -t` 回滚）、克隆/关联站点、phpMyAdmin、GoAccess、Cloudflare 真实 IP、全站校验备份恢复 |
+| 10. 应用市场 | 声明式应用驱动、按分类懒加载、Compose `-p` 项目隔离与保留配置更新、多架构 FRP（`frps`/`frpc` 穿透规则管理）、数据备份还原 |
 | 11. 后台工作 | Tmux 工作区、常驻 SSH 模式、自定义工作区与命令注入 |
-| 12. 系统工具 | SSH、时区、主机名、端口、swap、用户、防火墙、日志、环境变量等 |
+| 12. 系统工具 | SSH 防失联与密钥/端口管理、防火墙高级管理、时区/主机名/swap/用户/日志/环境变量、原子 `0600` rsync 与 SSH 远程连接、硬盘防误格保护与 `z` 命令帮助 |
 
 ## 更新与回滚
 

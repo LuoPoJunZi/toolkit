@@ -4,34 +4,43 @@ set -euo pipefail
 # System reinstall, ELRepo, and kernel optimization menus.
 
 luopo_system_tools_reinstall_menu() {
-  root_use
+  local sys_choice default_note tmp_script
+  local -a reinstall_args=()
+  root_use || return 1
   send_stats "重装系统"
 
   while true; do
     clear
-    echo "重装系统"
-    echo "--------------------------------"
-    echo -e "${gl_hong:-}注意:${gl_bai:-} 重装有失联风险，请提前备份数据并确认服务商支持重装脚本。"
-    echo "使用 bin456789/reinstall 项目执行，执行后通常会自动重启。"
-    echo "--------------------------------"
-    echo "1. Debian 13                  2. Debian 12"
-    echo "3. Debian 11                  4. Debian 10"
-    echo "--------------------------------"
-    echo "11. Ubuntu 24.04              12. Ubuntu 22.04"
-    echo "13. Ubuntu 20.04              14. Ubuntu 18.04"
-    echo "--------------------------------"
-    echo "21. Rocky Linux 9             22. Alma Linux 9"
-    echo "23. Oracle Linux 9            24. Fedora Linux"
-    echo "--------------------------------"
-    echo "31. Alpine Linux              32. Arch Linux"
-    echo "41. Windows 11                42. Windows 10"
-    echo "--------------------------------"
-    echo "0. 返回上一级选单"
-    echo "--------------------------------"
-    read -r -p "请选择要重装的系统: " sys_choice
+    ui_frame_line
+    echo "一键重装系统"
+    ui_frame_line
+    echo -e "${gl_hong:-}注意:${gl_bai:-} 重装会清空磁盘并自动重启，请先备份。"
+    ui_sep_line "${gl_kjlan:-}"
+    ui_category_header "Debian / Ubuntu" "${gl_kjlan:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "1." "${gl_bai:-}" "Debian 13" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "2." "${gl_bai:-}" "Debian 12" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "3." "${gl_bai:-}" "Debian 11" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "4." "${gl_bai:-}" "Debian 10" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "11." "${gl_bai:-}" "Ubuntu 24.04" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "12." "${gl_bai:-}" "Ubuntu 22.04" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "13." "${gl_bai:-}" "Ubuntu 20.04" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "14." "${gl_bai:-}" "Ubuntu 18.04" "${gl_bai:-}"
+    ui_sep_line "${gl_kjlan:-}"
+    ui_category_header "红帽系与其他 Linux / Windows" "${gl_kjlan:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "21." "${gl_bai:-}" "Rocky Linux 9" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "22." "${gl_bai:-}" "Alma Linux 9" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "23." "${gl_bai:-}" "Oracle Linux 9" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "24." "${gl_bai:-}" "Fedora Linux" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "31." "${gl_bai:-}" "Alpine Linux" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "32." "${gl_bai:-}" "Arch Linux" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "41." "${gl_bai:-}" "Windows 11" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "42." "${gl_bai:-}" "Windows 10" "${gl_bai:-}"
+    ui_sep_line "${gl_kjlan:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "0." "${gl_bai:-}" "返回上一级选单" "${gl_bai:-}"
+    ui_frame_line
+    read -r -p "请选择要重装的系统: " sys_choice || return 0
 
-    local reinstall_args=()
-    local default_note="重装后请按所选脚本提示记录初始账号、密码和端口。"
+    default_note="重装后请按所选脚本提示记录初始账号、密码和端口。"
     case "$sys_choice" in
       1) reinstall_args=(debian 13) ;;
       2) reinstall_args=(debian 12) ;;
@@ -63,25 +72,30 @@ luopo_system_tools_reinstall_menu() {
     esac
 
     echo "$default_note"
-    echo -e "${gl_hong:-}这是高风险操作，会重装系统并导致当前系统数据丢失。${gl_bai:-}"
-    read -r -p "如确认继续，请输入 REINSTALL: " confirm
-    if [[ "$confirm" != "REINSTALL" ]]; then
+    if ! ui_confirm_yn "高风险操作: 将重装系统 (${reinstall_args[*]}) 并清空现有数据，确认继续？"; then
       echo "已取消。"
       break_end
       continue
     fi
 
-    cd ~
-    curl -fsSL -o reinstall.sh "${gh_proxy}raw.githubusercontent.com/bin456789/reinstall/main/reinstall.sh"
-    chmod +x reinstall.sh
-    bash reinstall.sh "${reinstall_args[@]}"
+    tmp_script="$(mktemp)" || return 1
+    if ! curl -fsSL -o "$tmp_script" "${gh_proxy:-}raw.githubusercontent.com/bin456789/reinstall/main/reinstall.sh" || [[ ! -s "$tmp_script" ]]; then
+      rm -f -- "$tmp_script"
+      echo "reinstall.sh 下载失败。" >&2
+      break_end
+      continue
+    fi
+    chmod +x "$tmp_script"
+    bash "$tmp_script" "${reinstall_args[@]}" || true
+    rm -f -- "$tmp_script"
     echo "重装脚本已执行，如脚本未自动重启，请根据输出手动处理。"
     break_end
   done
 }
 
 luopo_system_tools_elrepo_menu() {
-  root_use
+  local rhel_version sub_choice
+  root_use || return 1
   send_stats "红帽内核管理"
 
   if ! command -v rpm >/dev/null 2>&1 || ! { command -v dnf >/dev/null 2>&1 || command -v yum >/dev/null 2>&1; }; then
@@ -89,7 +103,6 @@ luopo_system_tools_elrepo_menu() {
     return 1
   fi
 
-  local rhel_version
   rhel_version="$(rpm -E '%{rhel}' 2>/dev/null || true)"
   if [[ -z "$rhel_version" || "$rhel_version" == "%{rhel}" ]]; then
     echo "无法识别 RHEL 主版本，已取消。"
@@ -98,24 +111,25 @@ luopo_system_tools_elrepo_menu() {
 
   while true; do
     clear
+    ui_frame_line
     echo "红帽系 ELRepo 内核管理"
+    ui_frame_line
     echo "当前内核版本: $(uname -r)"
-    echo "------------------------"
-    echo "1. 安装/更新 ELRepo kernel-ml"
-    echo "2. 卸载 ELRepo kernel-ml"
-    echo "------------------------"
-    echo "0. 返回上一级选单"
-    echo "------------------------"
-    read -r -p "请输入你的选择: " sub_choice
+    ui_sep_line "${gl_kjlan:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "1." "${gl_bai:-}" "安装/更新 ELRepo kernel-ml" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "2." "${gl_bai:-}" "卸载 ELRepo kernel-ml" "${gl_bai:-}"
+    ui_sep_line "${gl_kjlan:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "0." "${gl_bai:-}" "返回上一级选单" "${gl_bai:-}"
+    ui_frame_line
+    read -r -p "请输入你的选择: " sub_choice || return 0
 
     case "$sub_choice" in
       1)
-        read -r -p "确认安装/更新 ELRepo mainline kernel? (Y/N): " confirm
-        [[ "$confirm" =~ ^[Yy]$ ]] || {
+        if ! ui_confirm_yn "确认安装/更新 ELRepo mainline kernel？"; then
           echo "已取消。"
           break_end
           continue
-        }
+        fi
         if command -v dnf >/dev/null 2>&1; then
           dnf install -y "https://www.elrepo.org/elrepo-release-${rhel_version}.el${rhel_version}.elrepo.noarch.rpm"
           dnf --enablerepo=elrepo-kernel install -y kernel-ml
@@ -127,12 +141,11 @@ luopo_system_tools_elrepo_menu() {
         echo "ELRepo kernel-ml 已安装/更新，建议确认启动项后重启。"
         ;;
       2)
-        read -r -p "确认卸载 ELRepo kernel-ml? (Y/N): " confirm
-        [[ "$confirm" =~ ^[Yy]$ ]] || {
+        if ! ui_confirm_yn "确认卸载 ELRepo kernel-ml？"; then
           echo "已取消。"
           break_end
           continue
-        }
+        fi
         if command -v dnf >/dev/null 2>&1; then
           dnf remove -y 'kernel-ml*' elrepo-release
         else
@@ -140,9 +153,7 @@ luopo_system_tools_elrepo_menu() {
         fi
         echo "ELRepo kernel-ml 已卸载，重启后生效。"
         ;;
-      0)
-        return 0
-        ;;
+      0) return 0 ;;
       *)
         luopo_system_tools_invalid_choice
         continue
@@ -249,31 +260,32 @@ luopo_system_tools_kernel_restore_defaults() {
 }
 
 luopo_system_tools_kernel_optimize_menu() {
-  root_use
+  local current_mode sub_choice tmp_script
+  root_use || return 1
   while true; do
-    local current_mode
     current_mode="$(grep '^# 模式:' /etc/sysctl.d/99-luopo-optimize.conf 2>/dev/null | sed 's/# 模式: //' | awk -F'|' '{print $1}' | xargs || true)"
     clear
     send_stats "Linux内核调优管理"
-    echo "Linux系统内核参数优化"
+    ui_frame_line
+    echo "Linux 系统内核参数优化"
+    ui_frame_line
     if [[ -n "$current_mode" ]]; then
       echo -e "当前模式: ${gl_lv:-}${current_mode}${gl_bai:-}"
     else
       echo -e "当前模式: ${gl_hui:-}未优化${gl_bai:-}"
     fi
-    echo "------------------------------------------------"
-    echo -e "${gl_huang:-}提示:${gl_bai:-} 生产环境请谨慎使用，建议先备份配置。"
-    echo "1. 高性能优化模式"
-    echo "2. 均衡优化模式"
-    echo "3. 网站优化模式"
-    echo "4. 直播优化模式"
-    echo "5. 游戏服优化模式"
-    echo "6. 还原默认设置"
-    echo "7. 自动调优（使用外部 network-optimize 脚本）"
-    echo "--------------------"
-    echo "0. 返回上一级选单"
-    echo "--------------------"
-    read -r -p "请输入你的选择: " sub_choice
+    ui_sep_line "${gl_kjlan:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "1." "${gl_bai:-}" "高性能优化模式" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "2." "${gl_bai:-}" "均衡优化模式" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "3." "${gl_bai:-}" "网站优化模式" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "4." "${gl_bai:-}" "直播优化模式" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "5." "${gl_bai:-}" "游戏服优化模式" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "6." "${gl_bai:-}" "还原默认设置" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "7." "${gl_bai:-}" "自动调优 (外部脚本)" "${gl_bai:-}"
+    ui_sep_line "${gl_kjlan:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "0." "${gl_bai:-}" "返回上一级选单" "${gl_bai:-}"
+    ui_frame_line
+    read -r -p "请输入你的选择: " sub_choice || return 0
     case "$sub_choice" in
       1) luopo_system_tools_kernel_write_profile "高性能优化模式" "high" ;;
       2) luopo_system_tools_kernel_write_profile "均衡优化模式" "balanced" ;;
@@ -281,7 +293,15 @@ luopo_system_tools_kernel_optimize_menu() {
       4) luopo_system_tools_kernel_write_profile "直播优化模式" "stream" ;;
       5) luopo_system_tools_kernel_write_profile "游戏服优化模式" "game" ;;
       6) luopo_system_tools_kernel_restore_defaults ;;
-      7) curl -sS "${gh_proxy}raw.githubusercontent.com/kejilion/sh/refs/heads/main/network-optimize.sh" | bash ;;
+      7)
+        tmp_script="$(mktemp)" || return 1
+        if curl -fsSL "${gh_proxy:-}raw.githubusercontent.com/kejilion/sh/refs/heads/main/network-optimize.sh" -o "$tmp_script" && [[ -s "$tmp_script" ]]; then
+          bash "$tmp_script" || true
+        else
+          echo "外部调优脚本下载失败。" >&2
+        fi
+        rm -f -- "$tmp_script"
+        ;;
       0) return 0 ;;
       *)
         luopo_system_tools_invalid_choice

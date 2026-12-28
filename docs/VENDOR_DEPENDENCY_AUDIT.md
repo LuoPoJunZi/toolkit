@@ -474,3 +474,19 @@ Assessment:
 - `ldnmp` no longer uses module-local legacy bridge loading in the active menu path.
 - Proxy, Stream, site-status, security, optimization, install/runtime/site helpers have been split into smaller focused files.
 - Remaining optional cleanup is mostly cosmetic/file-size oriented, not active vendor fallback removal.
+
+## 2026-12-20 Round 30 System-Level Architecture Refactor
+
+Status:
+- Layer A/B shared infrastructure extracted under `core/`:
+  - `core/paths.sh` (canonical runtime/data/backup/state paths)
+  - `core/cli.sh` (`z <cmd>` subcommand routing, per-group lazy app dispatch, single-source CLI help synced with `system_tools` Menu `12 -> 65`)
+  - `core/pkg.sh` (multi-distro `apt`/`dnf`/`yum`/`apk`/`pacman`/`zypper` package, update, and cleanup service)
+  - `core/firewall.sh` (`DOCKER-USER` ordering, SSH-safe firewall helpers, crontab upsert helpers)
+  - `core/ssh_system.sh` (non-destructive `sshd_config.d` handling, `sshd -t` validation/rollback, `bbr_on`/`bbr_off`, reboot helpers)
+  - `core/docker_runtime.sh` (shared Docker install and runtime detection helpers)
+- Declarative drivers and recipes extracted:
+  - `modules/luopo/app_marketplace/native/drivers.sh` (shared container, isolated Compose `-p`, and safe remote-script drivers for all 46 apps)
+  - `modules/luopo/ldnmp/sites/recipes.sh` (reusable PHP CMS and proxied-container site recipes)
+- `bbr_management` upgraded to a native cross-distro BBR / XanMod BBRv3 manager with pure-`awk` x86_64 psABI detection and last-kernel uninstall protection.
+- Global function uniqueness across `core/`, root modules, and `modules/luopo/**/*.sh` is enforced automatically by `tests/core_runtime.sh` (run via `tests/smoke_menu.sh`).

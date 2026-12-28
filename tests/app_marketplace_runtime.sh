@@ -335,6 +335,252 @@ test_archive_round_trip() (
   [[ "$output" == *'未执行还原'* ]] || fail "corrupt archive was not explained"
 )
 
+test_legacy_id_collision_isolation() (
+  local tmp_dir state_file
+  tmp_dir="$(mktemp -d)"
+  trap 'rm -rf -- "$tmp_dir"' EXIT
+  state_file="$tmp_dir/appno.txt"
+
+  # shellcheck disable=SC1091
+  source "$ROOT_DIR/modules/luopo/app_marketplace/registry.sh"
+  # shellcheck disable=SC1091
+  source "$ROOT_DIR/modules/luopo/app_marketplace/helpers.sh"
+
+  LUOPO_APP_MARKETPLACE_STATE_FILE="$state_file"
+  printf '%s\n' 4 60 85 84 ignored >"$state_file"
+  luopo_app_marketplace_refresh_render_cache || fail "cache refresh failed"
+
+  luopo_app_marketplace_is_installed 4 || fail "active app 4 should be installed"
+  if luopo_app_marketplace_is_installed 3; then
+    fail "installing app 4 falsely marked app 3 installed"
+  fi
+  if luopo_app_marketplace_is_installed 12; then
+    fail "legacy collision falsely marked app 12 installed"
+  fi
+  luopo_app_marketplace_is_installed 10 || fail "non-colliding legacy ID 60 should map to 10"
+  luopo_app_marketplace_is_installed 31 || fail "non-colliding legacy ID 85 should map to 31"
+  luopo_app_marketplace_is_installed 65 || fail "non-colliding legacy ID 84 should map to 65"
+
+  luopo_app_marketplace_native_add_app_id 3 || fail "adding app 3 failed"
+  grep -qxF 4 "$state_file" || fail "adding app 3 deleted active app 4"
+  luopo_app_marketplace_native_remove_app_id 3 || fail "removing app 3 failed"
+  grep -qxF 4 "$state_file" || fail "removing app 3 deleted active app 4"
+  grep -qxF ignored "$state_file" || fail "state rewrite dropped unrelated entry"
+
+  luopo_app_marketplace_native_add_app_id 10 || fail "migrating legacy app 10 failed"
+  grep -qxF 10 "$state_file" || fail "migrated app 10 missing"
+  if grep -qxF 60 "$state_file"; then
+    fail "legacy ID 60 was not removed during migration"
+  fi
+
+  mv() { return 1; }
+  if luopo_app_marketplace_native_add_app_id 99; then
+    fail "failed mv during add_app_id reported success"
+  fi
+  if grep -qxF 99 "$state_file"; then
+    fail "failed add_app_id mutated state file"
+  fi
+  if luopo_app_marketplace_native_remove_app_id 10; then
+    fail "failed mv during remove_app_id reported success"
+  fi
+  grep -qxF 10 "$state_file" || fail "failed remove_app_id damaged state file"
+  [[ -z "$(find "$tmp_dir" -name '*.tmp.*' -print)" ]] || fail "atomic state rewrite left temp files"
+)
+
+# Compose driver tests isolate all paths and binaries inside a temporary directory.
+# shellcheck disable=SC2329
+test_compose_isolation_env_preservation_and_pwd_safety() (
+  local tmp_dir orig_pwd
+  tmp_dir="$(mktemp -d)"
+  trap 'rm -rf -- "$tmp_dir"' EXIT
+  orig_pwd="$tmp_dir/caller"
+  mkdir -p "$orig_pwd"
+
+  # shellcheck disable=SC1091
+  source "$ROOT_DIR/modules/luopo/app_marketplace/native_apps.sh"
+  LUOPO_DOCKER_APP_ROOT="$tmp_dir/apps"
+
+  install() { return 0; }
+  openssl() { printf 'secret-%s\n' "${3:-x}"; }
+  luopo_app_marketplace_native_repo_sync() {
+    local target_dir="$2"
+    if [[ "$target_dir" == *"/dify" ]]; then
+      mkdir -p "$target_dir/docker"
+      printf 'EXPOSE_NGINX_PORT=80\nEXPOSE_NGINX_SSL_PORT=443\n' >"$target_dir/docker/.env.example"
+      printf 'services: {}\n' >"$target_dir/docker/docker-compose.yml"
+    elif [[ "$target_dir" == *"/karakeep" ]]; then
+      mkdir -p "$target_dir/docker"
+      printf 'NEXTAUTH_SECRET=\nMEILI_MASTER_KEY=\n' >"$target_dir/docker/.env.sample"
+      printf 'services:\n  web:\n    ports:\n      - "3000:3000"\n' >"$target_dir/docker/docker-compose.yml"
+    fi
+  }
+  curl() {
+    local out="" url=""
+    while (($# > 0)); do
+      case "$1" in
+        -o)
+          out="$2"
+          shift 2
+          ;;
+        -*)
+          shift
+          ;;
+        *)
+          url="$1"
+          shift
+          ;;
+      esac
+    done
+    if [[ "$url" == *".env.sample" || "$url" == *"example.env" ]]; then
+      printf 'DB_PASSWORD=old\nNEXTAUTH_URL=\n' >"$out"
+    else
+      printf 'services:\n  app:\n    ports:\n      - "3000:3000"\n      - "2283:2283"\n' >"$out"
+    fi
+  }
+  docker() {
+    case "$1" in
+      info) return 0 ;;
+      inspect) return 1 ;;
+      compose)
+        printf '%s|%s\n' "$PWD" "$*" >>"$tmp_dir/compose.log"
+        return 0
+        ;;
+      *) return 0 ;;
+    esac
+  }
+
+  cd "$orig_pwd" || fail "cd orig_pwd failed"
+
+  luopo_app_marketplace_dify_install 8058 >/dev/null || fail "dify install failed"
+  [[ "$PWD" == "$orig_pwd" ]] || fail "dify install changed caller PWD"
+  grep -q 'compose -p dify pull' "$tmp_dir/compose.log" || fail "dify did not use isolated project name"
+  grep -qxF 'EXPOSE_NGINX_PORT=8058' "$LUOPO_DOCKER_APP_ROOT/dify/docker/.env" || fail "dify port not written"
+  sed -i 's/^EXPOSE_NGINX_SSL_PORT=.*/EXPOSE_NGINX_SSL_PORT=9443/' "$LUOPO_DOCKER_APP_ROOT/dify/docker/.env"
+  luopo_app_marketplace_dify_install 8058 >/dev/null || fail "dify update failed"
+  grep -qxF 'EXPOSE_NGINX_SSL_PORT=9443' "$LUOPO_DOCKER_APP_ROOT/dify/docker/.env" || fail "dify update overwrote SSL port"
+
+  luopo_app_marketplace_karakeep_install 8110 >/dev/null || fail "karakeep install failed"
+  [[ "$PWD" == "$orig_pwd" ]] || fail "karakeep install changed caller PWD"
+  grep -q 'compose -p karakeep pull' "$tmp_dir/compose.log" || fail "karakeep did not use isolated project name"
+  grep -qxF 'KARAKEEP_PORT=8110' "$LUOPO_DOCKER_APP_ROOT/karakeep/docker/.env" || fail "karakeep port not written"
+  grep -qxF 'NEXTAUTH_SECRET=secret-32' "$LUOPO_DOCKER_APP_ROOT/karakeep/docker/.env" || fail "karakeep secret not generated"
+  grep -qxF 'MEILI_MASTER_KEY=secret-16' "$LUOPO_DOCKER_APP_ROOT/karakeep/docker/.env" || fail "karakeep meili key not generated"
+
+  luopo_app_marketplace_linkwarden_install 8080 >/dev/null || fail "linkwarden install failed"
+  grep -qxF 'NEXTAUTH_URL=http://localhost:8080' "$LUOPO_DOCKER_APP_ROOT/linkwarden/.env" || fail "linkwarden initial URL missing"
+  sed -i 's|^NEXTAUTH_URL=.*|NEXTAUTH_URL=https://bm.example.com|' "$LUOPO_DOCKER_APP_ROOT/linkwarden/.env"
+  luopo_app_marketplace_linkwarden_install 8081 >/dev/null || fail "linkwarden update failed"
+  grep -qxF 'NEXTAUTH_URL=https://bm.example.com' "$LUOPO_DOCKER_APP_ROOT/linkwarden/.env" || fail "linkwarden update overwrote custom HTTPS URL"
+
+  luopo_app_marketplace_immich_install 8085 >/dev/null || fail "immich install failed"
+  grep -qxF 'IMMICH_PORT=8085' "$LUOPO_DOCKER_APP_ROOT/immich_server/.env" || fail "immich IMMICH_PORT not set"
+  grep -qxF 'DB_PASSWORD=secret-16' "$LUOPO_DOCKER_APP_ROOT/immich_server/.env" || fail "immich DB_PASSWORD not generated"
+
+  luopo_app_marketplace_dify_uninstall >/dev/null || fail "dify uninstall failed"
+  [[ "$PWD" == "$orig_pwd" ]] || fail "dify uninstall changed caller PWD"
+  grep -q 'compose -p dify down --rmi all' "$tmp_dir/compose.log" || fail "dify uninstall did not pass -p dify"
+
+  luopo_app_marketplace_karakeep_uninstall >/dev/null || fail "karakeep uninstall failed"
+  [[ "$PWD" == "$orig_pwd" ]] || fail "karakeep uninstall changed caller PWD"
+  grep -q 'compose -p karakeep down --rmi all' "$tmp_dir/compose.log" || fail "karakeep uninstall did not pass -p karakeep"
+)
+
+# Custom app menus and FRP client CRUD run against isolated temp config directories.
+# shellcheck disable=SC2329
+test_frpc_tunnel_crud_and_custom_menus_eof() (
+  local tmp_dir app output
+  tmp_dir="$(mktemp -d)"
+  trap 'rm -rf -- "$tmp_dir"' EXIT
+
+  # shellcheck disable=SC1091
+  source "$ROOT_DIR/modules/luopo/app_marketplace/native_apps.sh"
+  LUOPO_FRP_DIR="$tmp_dir/frp"
+  mkdir -p "$LUOPO_FRP_DIR"
+  clear() { :; }
+  break_end() { :; }
+  luopo_app_marketplace_bootstrap() { :; }
+  luopo_app_marketplace_native_app_state() { printf '未安装\n'; }
+  docker() {
+    case "$1" in
+      inspect) return 1 ;;
+      *) return 0 ;;
+    esac
+  }
+
+  for app in onepanel nezha safeline rustdesk_hbbs rustdesk_hbbr frps frpc; do
+    "luopo_app_marketplace_${app}_menu" </dev/null >/dev/null || fail "$app menu failed on EOF"
+    "luopo_app_marketplace_${app}_menu" <<<0 >/dev/null || fail "$app menu failed on 0"
+  done
+
+  cat >"$LUOPO_FRP_DIR/frpc.toml" <<'EOF'
+serverAddr = "1.2.3.4"
+serverPort = 8055
+auth.method = "token"
+auth.token = "tok"
+EOF
+
+  luopo_app_marketplace_frpc_add_service <<<$'web_app\ntcp\n127.0.0.1\n8080\n18080' >/dev/null || fail "add web_app failed"
+  luopo_app_marketplace_frpc_add_service <<<$'ssh_home\n\n\n22\n12222' >/dev/null || fail "add ssh_home failed"
+  if luopo_app_marketplace_frpc_add_service <<<$'bad name\ntcp\n127.0.0.1\n80\n80' >/dev/null 2>&1; then
+    fail "invalid proxy name was accepted"
+  fi
+  if luopo_app_marketplace_frpc_add_service <<<$'web_app\ntcp\n127.0.0.1\n80\n80' >/dev/null 2>&1; then
+    fail "duplicate proxy name was accepted"
+  fi
+
+  output="$(luopo_app_marketplace_frpc_list_services)" || fail "list_services failed"
+  [[ "$output" == *"web_app"* && "$output" == *"127.0.0.1:8080"* && "$output" == *"ssh_home"* && "$output" == *"12222"* ]] || fail "list_services output mismatch: $output"
+
+  luopo_app_marketplace_frpc_remove_service <<<'0' >/dev/null || fail "remove_service 0 cancel failed"
+  luopo_app_marketplace_frpc_remove_service <<<$'1\nn' >/dev/null || fail "remove_service n cancel failed"
+  grep -q 'name = "web_app"' "$LUOPO_FRP_DIR/frpc.toml" || fail "cancelled remove deleted web_app"
+
+  luopo_app_marketplace_frpc_remove_service <<<$'1\ny' >/dev/null || fail "remove_service y failed"
+  if grep -q 'name = "web_app"' "$LUOPO_FRP_DIR/frpc.toml"; then
+    fail "removed proxy web_app still present"
+  fi
+  grep -q 'name = "ssh_home"' "$LUOPO_FRP_DIR/frpc.toml" || fail "removing web_app deleted ssh_home"
+
+  cat >>"$LUOPO_FRP_DIR/frpc.toml" <<'EOF'
+
+[legacy_web]
+type = tcp
+local_ip = 127.0.0.1
+local_port = 9000
+remote_port = 19000
+EOF
+  output="$(luopo_app_marketplace_frpc_list_services)" || fail "legacy list_services failed"
+  [[ "$output" == *"legacy_web"* && "$output" == *"19000"* ]] || fail "legacy section was not parsed: $output"
+)
+
+# Proxy helpers must guard unset ipv4_address under set -u and stop on proxy failure.
+# shellcheck disable=SC2329
+test_proxy_helpers_safety() (
+  local blocked=0
+  # shellcheck disable=SC1091
+  source "$ROOT_DIR/modules/luopo/app_marketplace/helpers.sh"
+  # shellcheck disable=SC1091
+  source "$ROOT_DIR/modules/luopo/app_marketplace/native/common.sh"
+
+  luopo_app_marketplace_add_yuming() {
+    yuming="app.example.com"
+    return 0
+  }
+  luopo_ldnmp_proxy_site() { return 1; }
+  luopo_app_marketplace_ip_address() { unset ipv4_address; }
+  luopo_app_marketplace_block_container_port() { blocked=1; }
+  luopo_app_marketplace_clear_container_rules() { :; }
+
+  if luopo_app_marketplace_native_proxy_add demo 8080 >/dev/null 2>&1; then
+    fail "proxy_add hid luopo_ldnmp_proxy_site failure"
+  fi
+  [[ "$blocked" == "0" ]] || fail "proxy_add blocked container port after proxy failure"
+
+  luopo_app_marketplace_native_proxy_remove demo 8080 >/dev/null || fail "proxy_remove failed with unset ipv4_address"
+  luopo_app_marketplace_native_ip_allow demo >/dev/null || fail "ip_allow failed with unset ipv4_address"
+  luopo_app_marketplace_native_ip_block demo >/dev/null || fail "ip_block failed with unset ipv4_address"
+)
+
 test_ports
 test_port_persistence
 test_runtime_failure
@@ -343,4 +589,8 @@ test_application_actions
 test_compose_wrappers
 test_backup_restore
 test_archive_round_trip
+test_legacy_id_collision_isolation
+test_compose_isolation_env_preservation_and_pwd_safety
+test_frpc_tunnel_crud_and_custom_menus_eof
+test_proxy_helpers_safety
 printf '[PASS] app-market runtime checks passed\n'

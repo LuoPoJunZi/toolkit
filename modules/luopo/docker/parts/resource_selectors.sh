@@ -11,7 +11,7 @@ docker_choose_resource() {
   local empty_message="$2"
   shift 2
 
-  local output row value label choice index
+  local output row value label choice="" index
   local -a values=()
   local -a labels=()
   DOCKER_SELECTED_VALUE=""
@@ -44,9 +44,13 @@ docker_choose_resource() {
   echo "----------------------------------------"
   menu_item "0" "取消返回"
   echo "========================================"
-  read -r -p "请输入编号: " choice
+  if ! read -r -p "请输入编号: " choice; then
+    DOCKER_ACTION_CANCELLED=1
+    return 1
+  fi
 
   if [[ "$choice" == "0" ]]; then
+    DOCKER_ACTION_CANCELLED=1
     echo "已取消"
     return 1
   fi
@@ -61,11 +65,15 @@ docker_choose_resource() {
 
 docker_confirm_action() {
   local prompt="$1"
-  local answer
-  read -r -p "${prompt} (Y/N): " answer
+  local answer=""
+  if ! read -r -p "${prompt} (Y/N): " answer; then
+    DOCKER_ACTION_CANCELLED=1
+    return 1
+  fi
   if [[ "$answer" == "y" || "$answer" == "Y" ]]; then
     return 0
   fi
+  DOCKER_ACTION_CANCELLED=1
   echo "已取消"
   return 1
 }

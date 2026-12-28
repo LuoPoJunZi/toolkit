@@ -3,6 +3,11 @@ set -euo pipefail
 
 # Shared native app-market helpers.
 
+if ! declare -F ui_frame_line >/dev/null; then
+  # shellcheck disable=SC1091
+  source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)/core/ui.sh"
+fi
+
 luopo_app_marketplace_native_app_state() {
   local container_name="$1"
   if docker inspect --type container "$container_name" >/dev/null 2>&1; then
@@ -14,27 +19,41 @@ luopo_app_marketplace_native_app_state() {
 
 luopo_app_marketplace_native_add_app_id() {
   local app_id="$1"
-  local legacy_app_id
+  local legacy_app_id="" state_file state_dir tmp_file
+  state_file="$LUOPO_APP_MARKETPLACE_STATE_FILE"
+  state_dir="$(dirname "$state_file")"
   LUOPO_APP_MARKETPLACE_RENDER_CACHE_READY=0
-  mkdir -p "$(dirname "$LUOPO_APP_MARKETPLACE_STATE_FILE")" || return 1
-  touch "$LUOPO_APP_MARKETPLACE_STATE_FILE" || return 1
-  legacy_app_id="${LUOPO_APP_MARKETPLACE_LEGACY_IDS[$app_id]:-}"
-  if [[ -n "$legacy_app_id" ]]; then
-    sed -i "/^${legacy_app_id}$/d" "$LUOPO_APP_MARKETPLACE_STATE_FILE" || return 1
+  mkdir -p "$state_dir" || return 1
+  if declare -F luopo_app_marketplace_safe_legacy_id >/dev/null; then
+    legacy_app_id="$(luopo_app_marketplace_safe_legacy_id "$app_id")"
   fi
-  grep -qxF "$app_id" "$LUOPO_APP_MARKETPLACE_STATE_FILE" || printf '%s\n' "$app_id" >>"$LUOPO_APP_MARKETPLACE_STATE_FILE" || return 1
+  tmp_file="$(mktemp "${state_file}.tmp.XXXXXX")" || return 1
+  if [[ -f "$state_file" ]]; then
+    if ! awk -v cur="$app_id" -v leg="$legacy_app_id" '$0 != cur && (leg == "" || $0 != leg)' "$state_file" >"$tmp_file"; then
+      rm -f -- "$tmp_file"
+      return 1
+    fi
+  fi
+  if ! printf '%s\n' "$app_id" >>"$tmp_file" || ! mv -f -- "$tmp_file" "$state_file"; then
+    rm -f -- "$tmp_file"
+    return 1
+  fi
 }
 
 luopo_app_marketplace_native_remove_app_id() {
   local app_id="$1"
-  local legacy_app_id
+  local legacy_app_id="" state_file tmp_file
+  state_file="$LUOPO_APP_MARKETPLACE_STATE_FILE"
   LUOPO_APP_MARKETPLACE_RENDER_CACHE_READY=0
-  if [[ -f "$LUOPO_APP_MARKETPLACE_STATE_FILE" ]]; then
-    sed -i "/^${app_id}$/d" "$LUOPO_APP_MARKETPLACE_STATE_FILE" || return 1
-    legacy_app_id="${LUOPO_APP_MARKETPLACE_LEGACY_IDS[$app_id]:-}"
-    if [[ -n "$legacy_app_id" ]]; then
-      sed -i "/^${legacy_app_id}$/d" "$LUOPO_APP_MARKETPLACE_STATE_FILE" || return 1
-    fi
+  [[ -f "$state_file" ]] || return 0
+  if declare -F luopo_app_marketplace_safe_legacy_id >/dev/null; then
+    legacy_app_id="$(luopo_app_marketplace_safe_legacy_id "$app_id")"
+  fi
+  tmp_file="$(mktemp "${state_file}.tmp.XXXXXX")" || return 1
+  if ! awk -v cur="$app_id" -v leg="$legacy_app_id" '$0 != cur && (leg == "" || $0 != leg)' "$state_file" >"$tmp_file" \
+    || ! mv -f -- "$tmp_file" "$state_file"; then
+    rm -f -- "$tmp_file"
+    return 1
   fi
 }
 
@@ -135,37 +154,43 @@ luopo_app_marketplace_native_proxy_add() {
   local container_name="$1"
   local app_port="$2"
   echo "${container_name} 域名访问设置"
-  luopo_app_marketplace_add_yuming
-  luopo_ldnmp_proxy_site "${yuming}" 127.0.0.1 "${app_port}"
-  luopo_app_marketplace_block_container_port "$container_name" "$ipv4_address"
+  if ! luopo_app_marketplace_add_yuming || [[ -z "${yuming:-}" || "$yuming" == "0" ]]; then
+    echo "已取消域名设置"
+    return 0
+  fi
+  luopo_ldnmp_proxy_site "${yuming}" 127.0.0.1 "${app_port}" || return 1
+  luopo_app_marketplace_ip_address
+  luopo_app_marketplace_block_container_port "$container_name" "${ipv4_address:-}"
 }
 
 luopo_app_marketplace_native_proxy_remove() {
   local container_name="$1"
   local app_port="$2"
-  echo "${container_name} 域名访问删除"
-  install jq
   local conf_file target_domain
-  conf_file="$(grep -rlE "127\.0\.0\.1:${app_port}|${ipv4_address:-}:${app_port}" /home/web/conf.d 2>/dev/null | head -n1 || true)"
+  echo "${container_name} 域名访问删除"
+  luopo_app_marketplace_ip_address
+  conf_file="$(grep -rlE "127\.0\.0\.1:${app_port}|${ipv4_address:-__none__}:${app_port}" /home/web/conf.d 2>/dev/null | head -n1 || true)"
   if [[ -z "$conf_file" ]]; then
     echo "未找到与 ${container_name} 关联的反向代理域名"
     return 0
   fi
   target_domain="$(basename "$conf_file" .conf)"
   luopo_app_marketplace_delete_proxy_domain "$target_domain"
-  luopo_app_marketplace_clear_container_rules "$container_name" "$ipv4_address"
+  luopo_app_marketplace_clear_container_rules "$container_name" "${ipv4_address:-}"
   echo "已删除域名访问: ${target_domain}"
 }
 
 luopo_app_marketplace_native_ip_allow() {
   local container_name="$1"
-  luopo_app_marketplace_clear_container_rules "$container_name" "$ipv4_address"
+  luopo_app_marketplace_ip_address
+  luopo_app_marketplace_clear_container_rules "$container_name" "${ipv4_address:-}"
   echo "已允许 ${container_name} 的 IP+端口访问"
 }
 
 luopo_app_marketplace_native_ip_block() {
   local container_name="$1"
-  luopo_app_marketplace_block_container_port "$container_name" "$ipv4_address"
+  luopo_app_marketplace_ip_address
+  luopo_app_marketplace_block_container_port "$container_name" "${ipv4_address:-}"
   echo "已阻止 ${container_name} 的 IP+端口访问"
 }
 
@@ -188,7 +213,9 @@ luopo_app_marketplace_native_docker_app_menu() {
   while true; do
     clear
     state="$(luopo_app_marketplace_native_app_state "$container_name")"
+    ui_frame_line
     echo "${app_name} ${state}"
+    ui_frame_line
     echo "$description"
     echo "$url"
     if [[ "$state" == "已安装" ]]; then
@@ -197,15 +224,20 @@ luopo_app_marketplace_native_docker_app_menu() {
         luopo_app_marketplace_native_show_access "$container_name" "$app_port"
       fi
     fi
-    echo
-    echo "------------------------"
-    echo "1. 安装              2. 更新            3. 卸载"
-    echo "------------------------"
-    echo "5. 添加域名访问      6. 删除域名访问"
-    echo "7. 允许IP+端口访问   8. 阻止IP+端口访问"
-    echo "------------------------"
-    echo "0. 返回上一级选单"
-    echo "------------------------"
+    ui_sep_line "${gl_kjlan:-}"
+    ui_category_header "生命周期管理" "${gl_kjlan:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "1." "${gl_bai:-}" "安装" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "2." "${gl_bai:-}" "更新" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "3." "${gl_bai:-}" "卸载" "${gl_bai:-}"
+    ui_sep_line "${gl_kjlan:-}"
+    ui_category_header "访问与反向代理" "${gl_kjlan:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "5." "${gl_bai:-}" "添加域名访问" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "6." "${gl_bai:-}" "删除域名访问" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "7." "${gl_bai:-}" "允许IP+端口访问" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "8." "${gl_bai:-}" "阻止IP+端口访问" "${gl_bai:-}"
+    ui_sep_line "${gl_kjlan:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "0." "${gl_bai:-}" "返回上一级选单" "${gl_bai:-}"
+    ui_frame_line
     read -r -p "请输入你的选择: " choice || return 0
 
     case "$choice" in
@@ -327,15 +359,19 @@ luopo_app_marketplace_native_container_action_menu() {
   while true; do
     clear
     state="$(luopo_app_marketplace_native_app_state "$container_name")"
+    ui_frame_line
     echo "${app_name} ${state}"
+    ui_frame_line
     echo "$description"
     echo "$url"
-    echo
-    echo "------------------------"
-    echo "1. 安装              2. 更新            3. 卸载"
-    echo "------------------------"
-    echo "0. 返回上一级选单"
-    echo "------------------------"
+    ui_sep_line "${gl_kjlan:-}"
+    ui_category_header "生命周期管理" "${gl_kjlan:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "1." "${gl_bai:-}" "安装" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "2." "${gl_bai:-}" "更新" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "3." "${gl_bai:-}" "卸载" "${gl_bai:-}"
+    ui_sep_line "${gl_kjlan:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "0." "${gl_bai:-}" "返回上一级选单" "${gl_bai:-}"
+    ui_frame_line
     read -r -p "请输入你的选择: " choice || return 0
 
     case "$choice" in

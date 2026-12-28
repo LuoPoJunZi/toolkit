@@ -73,8 +73,18 @@ function Get-GitBashPath {
   $candidates = $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -Unique
 
   foreach ($candidate in $candidates) {
-    $probe = & $candidate -lc 'command -v cygpath >/dev/null 2>&1 && uname -s' 2>$null
-    if ($LASTEXITCODE -eq 0 -and ($probe -match "MINGW|MSYS")) {
+    $previousErrorActionPreference = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+      $probe = & $candidate -lc 'command -v cygpath >/dev/null 2>&1 && uname -s' 2>$null
+      $probeExit = $LASTEXITCODE
+    } catch {
+      $probe = $null
+      $probeExit = 1
+    } finally {
+      $ErrorActionPreference = $previousErrorActionPreference
+    }
+    if ($probeExit -eq 0 -and ($probe -match "MINGW|MSYS")) {
       return $candidate
     }
   }
@@ -92,11 +102,16 @@ function Test-WslBash {
     return $false
   }
 
+  $previousErrorActionPreference = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
   try {
     $probe = & wsl.exe -e bash -lc 'printf ok' 2>$null
     $exitCode = $LASTEXITCODE
   } catch {
-    return $false
+    $probe = $null
+    $exitCode = 1
+  } finally {
+    $ErrorActionPreference = $previousErrorActionPreference
   }
 
   return ($exitCode -eq 0 -and ($probe -eq "ok"))
@@ -165,6 +180,7 @@ Write-Host "LuoPo VPS Toolkit preflight"
 Write-Host "Repository: $repoRoot"
 
 Invoke-Native "git diff --check" "git" @("-C", $repoRoot, "diff", "--check")
+Invoke-Native "git diff --cached --check" "git" @("-C", $repoRoot, "diff", "--cached", "--check")
 
 $gitBash = Get-GitBashPath
 

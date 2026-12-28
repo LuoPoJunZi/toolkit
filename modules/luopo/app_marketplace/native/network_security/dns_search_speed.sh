@@ -5,13 +5,12 @@ set -euo pipefail
 
 luopo_app_marketplace_ddns_go_install() {
   local app_port="$1"
-  docker rm -f ddns-go >/dev/null 2>&1 || true
-  docker run -d \
-    --name ddns-go \
-    --restart=always \
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_install "ddns-go" "jeessy/ddns-go" \
+    "${app_root}/ddns-go" "-" "-" -- \
     -p "${app_port}:9876" \
-    -v /home/docker/ddns-go:/root \
-    jeessy/ddns-go
+    -v "${app_root}/ddns-go:/root"
 }
 
 luopo_app_marketplace_ddns_go_update() {
@@ -23,10 +22,10 @@ luopo_app_marketplace_ddns_go_update() {
 }
 
 luopo_app_marketplace_ddns_go_uninstall() {
-  docker rm -f ddns-go >/dev/null 2>&1 || true
-  docker rmi -f jeessy/ddns-go >/dev/null 2>&1 || true
-  rm -rf /home/docker/ddns-go
-  echo "应用已卸载"
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_uninstall "ddns-go" "${app_root}/ddns-go" \
+    "jeessy/ddns-go"
 }
 
 luopo_app_marketplace_ddns_go_menu() {
@@ -45,14 +44,12 @@ luopo_app_marketplace_ddns_go_menu() {
 
 luopo_app_marketplace_searxng_install() {
   local app_port="$1"
-  mkdir -p /home/docker/searxng
-  docker rm -f searxng >/dev/null 2>&1 || true
-  docker run -d \
-    --name searxng \
-    --restart=always \
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_install "searxng" "searxng/searxng" \
+    "${app_root}/searxng" "-" "-" -- \
     -p "${app_port}:8080" \
-    -v /home/docker/searxng:/etc/searxng \
-    searxng/searxng
+    -v "${app_root}/searxng:/etc/searxng"
 }
 
 luopo_app_marketplace_searxng_update() {
@@ -64,10 +61,10 @@ luopo_app_marketplace_searxng_update() {
 }
 
 luopo_app_marketplace_searxng_uninstall() {
-  docker rm -f searxng >/dev/null 2>&1 || true
-  docker rmi -f searxng/searxng >/dev/null 2>&1 || true
-  rm -rf /home/docker/searxng
-  echo "应用已卸载"
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_uninstall "searxng" "${app_root}/searxng" \
+    "searxng/searxng"
 }
 
 luopo_app_marketplace_searxng_menu() {
@@ -86,12 +83,8 @@ luopo_app_marketplace_searxng_menu() {
 
 luopo_app_marketplace_librespeed_install() {
   local app_port="$1"
-  docker rm -f speedtest >/dev/null 2>&1 || true
-  docker run -d \
-    --name speedtest \
-    --restart=always \
-    -p "${app_port}:8080" \
-    ghcr.io/librespeed/speedtest
+  luopo_app_driver_container_install "speedtest" "ghcr.io/librespeed/speedtest" "-" "-" "-" -- \
+    -p "${app_port}:8080"
 }
 
 luopo_app_marketplace_librespeed_update() {
@@ -103,9 +96,8 @@ luopo_app_marketplace_librespeed_update() {
 }
 
 luopo_app_marketplace_librespeed_uninstall() {
-  docker rm -f speedtest >/dev/null 2>&1 || true
-  docker rmi -f ghcr.io/librespeed/speedtest >/dev/null 2>&1 || true
-  echo "应用已卸载"
+  luopo_app_driver_container_uninstall "speedtest" "-" \
+    "ghcr.io/librespeed/speedtest"
 }
 
 luopo_app_marketplace_librespeed_menu() {
@@ -124,17 +116,16 @@ luopo_app_marketplace_librespeed_menu() {
 
 luopo_app_marketplace_adguardhome_install() {
   local app_port="$1"
-  mkdir -p /home/docker/adguardhome/work /home/docker/adguardhome/conf
-  docker rm -f adguardhome >/dev/null 2>&1 || true
-  docker run -d \
-    --name adguardhome \
-    --restart=always \
-    -v /home/docker/adguardhome/work:/opt/adguardhome/work \
-    -v /home/docker/adguardhome/conf:/opt/adguardhome/conf \
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_install "adguardhome" "adguard/adguardhome" \
+    "${app_root}/adguardhome/work;${app_root}/adguardhome/conf" "-" \
+    "53|DNS 53 端口冲突（可能被 systemd-resolved 占用，请停用 DNSStubListener 或释放端口后重试）" -- \
+    -v "${app_root}/adguardhome/work:/opt/adguardhome/work" \
+    -v "${app_root}/adguardhome/conf:/opt/adguardhome/conf" \
     -p 53:53/tcp \
     -p 53:53/udp \
-    -p "${app_port}:3000/tcp" \
-    adguard/adguardhome
+    -p "${app_port}:3000/tcp"
 }
 
 luopo_app_marketplace_adguardhome_update() {
@@ -146,10 +137,10 @@ luopo_app_marketplace_adguardhome_update() {
 }
 
 luopo_app_marketplace_adguardhome_uninstall() {
-  docker rm -f adguardhome >/dev/null 2>&1 || true
-  docker rmi -f adguard/adguardhome >/dev/null 2>&1 || true
-  rm -rf /home/docker/adguardhome
-  echo "应用已卸载"
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_uninstall "adguardhome" "${app_root}/adguardhome" \
+    "adguard/adguardhome"
 }
 
 luopo_app_marketplace_adguardhome_menu() {
@@ -168,12 +159,8 @@ luopo_app_marketplace_adguardhome_menu() {
 
 luopo_app_marketplace_myip_install() {
   local app_port="$1"
-  docker rm -f myip >/dev/null 2>&1 || true
-  docker run -d \
-    --name myip \
-    --restart=always \
-    -p "${app_port}:18966" \
-    jason5ng32/myip:latest
+  luopo_app_driver_container_install "myip" "jason5ng32/myip:latest" "-" "-" "-" -- \
+    -p "${app_port}:18966"
 }
 
 luopo_app_marketplace_myip_update() {
@@ -185,9 +172,8 @@ luopo_app_marketplace_myip_update() {
 }
 
 luopo_app_marketplace_myip_uninstall() {
-  docker rm -f myip >/dev/null 2>&1 || true
-  docker rmi -f jason5ng32/myip:latest >/dev/null 2>&1 || true
-  echo "应用已卸载"
+  luopo_app_driver_container_uninstall "myip" "-" \
+    "jason5ng32/myip:latest"
 }
 
 luopo_app_marketplace_myip_menu() {

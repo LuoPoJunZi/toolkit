@@ -5,7 +5,7 @@ set -euo pipefail
 
 luopo_system_tools_clamav_freshclam() {
   echo -e "${gl_kjlan:-}正在更新病毒库...${gl_bai:-}"
-  docker volume create clam_db >/dev/null 2>&1
+  docker volume create clam_db >/dev/null 2>&1 || return 1
   docker run --rm \
     --name luopo-clamav-update \
     --mount source=clam_db,target=/var/lib/clamav \
@@ -15,11 +15,10 @@ luopo_system_tools_clamav_freshclam() {
 
 luopo_system_tools_clamav_scan() {
   local dirs=("$@")
-  local mount_args=()
-  local scan_args=()
-  local dir
+  local mount_args=() scan_args=()
+  local dir rc=0
 
-  if [[ ${#dirs[@]} -eq 0 ]]; then
+  if ((${#dirs[@]} == 0)); then
     echo "请指定要扫描的目录。"
     return 1
   fi
@@ -33,7 +32,7 @@ luopo_system_tools_clamav_scan() {
     scan_args+=("/mnt/host$dir")
   done
 
-  if [[ ${#scan_args[@]} -eq 0 ]]; then
+  if ((${#scan_args[@]} == 0)); then
     echo "没有可扫描的有效路径。"
     return 1
   fi
@@ -47,57 +46,57 @@ luopo_system_tools_clamav_scan() {
     "${mount_args[@]}" \
     -v /home/docker/clamav/log/:/var/log/clamav/ \
     clamav/clamav-debian:latest \
-    clamscan -r --log=/var/log/clamav/scan.log "${scan_args[@]}"
+    clamscan -r --log=/var/log/clamav/scan.log "${scan_args[@]}" || rc=$?
 
-  echo -e "${gl_lv:-}扫描完成，病毒报告: ${gl_huang:-}/home/docker/clamav/log/scan.log${gl_bai:-}"
-  echo -e "${gl_lv:-}如有病毒，请在 scan.log 中搜索 FOUND 确认位置。${gl_bai:-}"
+  if ((rc == 0)); then
+    echo -e "${gl_lv:-}扫描完成，未发现病毒。报告: /home/docker/clamav/log/scan.log${gl_bai:-}"
+    return 0
+  elif ((rc == 1)); then
+    echo -e "${gl_hong:-}警告: 扫描发现可疑/病毒文件！请立即检查报告: /home/docker/clamav/log/scan.log (搜索 FOUND)${gl_bai:-}"
+    return 0
+  else
+    echo "ClamAV 扫描异常退出 (exit ${rc})。" >&2
+    return 1
+  fi
 }
 
 luopo_system_tools_clamav_menu() {
-  root_use
+  local sub_choice directories
+  local -a scan_directories=()
+  root_use || return 1
   send_stats "病毒扫描管理"
 
   while true; do
     clear
+    ui_frame_line
     echo "ClamAV 病毒扫描工具"
-    echo "------------------------"
-    echo "开源防病毒工具，可检测病毒、木马、间谍软件、恶意脚本等。"
-    echo "扫描通过 Docker 容器执行，不在宿主机长期安装扫描服务。"
-    echo "------------------------"
-    echo "1. 全盘扫描"
-    echo "2. 重要目录扫描"
-    echo "3. 自定义目录扫描"
-    echo "------------------------"
-    echo "0. 返回上一级选单"
-    echo "------------------------"
-    read -r -p "请输入你的选择: " sub_choice
+    ui_frame_line
+    echo "扫描通过 Docker 容器执行，不在宿主机常驻。"
+    ui_sep_line "${gl_kjlan:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "1." "${gl_bai:-}" "全盘扫描" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "2." "${gl_bai:-}" "重要目录扫描" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "3." "${gl_bai:-}" "自定义目录扫描" "${gl_bai:-}"
+    ui_sep_line "${gl_kjlan:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "0." "${gl_bai:-}" "返回上一级选单" "${gl_bai:-}"
+    ui_frame_line
+    read -r -p "请输入你的选择: " sub_choice || return 0
 
     case "$sub_choice" in
       1)
         send_stats "全盘扫描"
-        install_docker
-        luopo_system_tools_clamav_freshclam
-        luopo_system_tools_clamav_scan /
+        install_docker && luopo_system_tools_clamav_freshclam && luopo_system_tools_clamav_scan /
         ;;
       2)
         send_stats "重要目录扫描"
-        install_docker
-        luopo_system_tools_clamav_freshclam
-        luopo_system_tools_clamav_scan /etc /var /usr /home /root
+        install_docker && luopo_system_tools_clamav_freshclam && luopo_system_tools_clamav_scan /etc /var /usr /home /root
         ;;
       3)
-        local directories
-        local -a scan_directories=()
         send_stats "自定义目录扫描"
-        read -r -p "请输入要扫描的目录，用空格分隔（例如：/etc /var /usr /home /root）: " directories
-        install_docker
-        luopo_system_tools_clamav_freshclam
+        read -r -p "请输入要扫描的目录（空格分隔）: " directories || return 0
         read -r -a scan_directories <<<"$directories"
-        luopo_system_tools_clamav_scan "${scan_directories[@]}"
+        install_docker && luopo_system_tools_clamav_freshclam && luopo_system_tools_clamav_scan "${scan_directories[@]}"
         ;;
-      0)
-        return 0
-        ;;
+      0) return 0 ;;
       *)
         luopo_system_tools_invalid_choice
         continue

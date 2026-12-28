@@ -22,15 +22,56 @@ luopo_network_test_run() {
   return 0
 }
 
-luopo_network_test_run_shell() {
+luopo_network_test_download_script() {
+  local url="$1"
+  local dest="$2"
+
+  if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
+    install curl || return 1
+  fi
+
+  if command -v curl >/dev/null 2>&1; then
+    if curl -fsSL --connect-timeout 15 "$url" -o "$dest"; then
+      [[ -s "$dest" ]] && return 0
+    fi
+  fi
+
+  if command -v wget >/dev/null 2>&1; then
+    if wget -qO "$dest" "$url"; then
+      [[ -s "$dest" ]] && return 0
+    fi
+  fi
+
+  return 1
+}
+
+luopo_network_test_run_remote() {
   local stat_name="$1"
-  local command="$2"
+  local url="$2"
+  local shell_bin="${3:-bash}"
+  shift 3 || true
+  local tmp_dir script_file
 
   clear
   send_stats "$stat_name"
+  tmp_dir="$(mktemp -d)" || return 1
+  script_file="$tmp_dir/test_script.sh"
+
+  if ! luopo_network_test_download_script "$url" "$script_file"; then
+    rm -rf -- "$tmp_dir"
+    echo "测试脚本下载失败: $url" >&2
+    luopo_network_test_finish
+    return 1
+  fi
+
+  chmod +x "$script_file"
   set +e
-  eval "$command"
+  (
+    cd "$tmp_dir" || exit 1
+    "$shell_bin" "$script_file" "$@"
+  )
   set -e
+  rm -rf -- "$tmp_dir"
   luopo_network_test_finish
   return 0
 }

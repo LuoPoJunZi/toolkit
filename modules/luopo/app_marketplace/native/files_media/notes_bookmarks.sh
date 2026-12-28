@@ -5,13 +5,12 @@ set -euo pipefail
 
 luopo_app_marketplace_memos_install() {
   local app_port="$1"
-  docker rm -f memos >/dev/null 2>&1 || true
-  docker run -d \
-    --name memos \
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_install "memos" "neosmemo/memos:stable" \
+    "${app_root}/memos" "-" "-" -- \
     -p "${app_port}:5230" \
-    -v /home/docker/memos:/var/opt/memos \
-    --restart=always \
-    neosmemo/memos:stable
+    -v "${app_root}/memos:/var/opt/memos"
 }
 
 luopo_app_marketplace_memos_update() {
@@ -23,10 +22,10 @@ luopo_app_marketplace_memos_update() {
 }
 
 luopo_app_marketplace_memos_uninstall() {
-  docker rm -f memos >/dev/null 2>&1 || true
-  docker rmi -f neosmemo/memos:stable >/dev/null 2>&1 || true
-  rm -rf /home/docker/memos
-  echo "应用已卸载"
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_uninstall "memos" "${app_root}/memos" \
+    "neosmemo/memos:stable"
 }
 
 luopo_app_marketplace_memos_menu() {
@@ -46,7 +45,9 @@ luopo_app_marketplace_memos_menu() {
 luopo_app_marketplace_siyuan_install() {
   local app_port="$1"
   local app_passwd="${2:-}"
-  local auth_file="/home/docker/siyuan/access_auth_code"
+  local app_root auth_file
+  app_root="$(luopo_app_data_root)"
+  auth_file="${app_root}/siyuan/access_auth_code"
 
   if [[ -z "$app_passwd" && -f "$auth_file" ]]; then
     app_passwd="$(cat "$auth_file")"
@@ -55,27 +56,27 @@ luopo_app_marketplace_siyuan_install() {
     app_passwd="$(luopo_app_marketplace_native_container_arg siyuan "--accessAuthCode=" || true)"
   fi
   if [[ -z "$app_passwd" ]]; then
-    read -r -p "设置思源笔记登录密码: " app_passwd
+    read -r -p "设置思源笔记登录密码: " app_passwd || return 1
   fi
   if [[ -z "$app_passwd" ]]; then
     echo "登录密码不能为空"
     return 1
   fi
 
-  mkdir -p /home/docker/siyuan/workspace
-  printf '%s\n' "$app_passwd" >"$auth_file"
-  chmod 600 "$auth_file"
+  mkdir -p "${app_root}/siyuan/workspace" || return 1
+  printf '%s\n' "$app_passwd" >"$auth_file" || return 1
+  chmod 600 "$auth_file" || return 1
   docker rm -f siyuan >/dev/null 2>&1 || true
   docker run -d \
     --name siyuan \
     --restart=always \
-    -v /home/docker/siyuan/workspace:/siyuan/workspace \
+    -v "${app_root}/siyuan/workspace:/siyuan/workspace" \
     -p "${app_port}:6806" \
     -e PUID=1001 \
     -e PGID=1002 \
     b3log/siyuan \
     --workspace=/siyuan/workspace/ \
-    --accessAuthCode="${app_passwd}"
+    --accessAuthCode="${app_passwd}" || return 1
 }
 
 luopo_app_marketplace_siyuan_update() {
@@ -87,10 +88,10 @@ luopo_app_marketplace_siyuan_update() {
 }
 
 luopo_app_marketplace_siyuan_uninstall() {
-  docker rm -f siyuan >/dev/null 2>&1 || true
-  docker rmi -f b3log/siyuan >/dev/null 2>&1 || true
-  rm -rf /home/docker/siyuan
-  echo "应用已卸载"
+  local app_root
+  app_root="$(luopo_app_data_root)"
+  luopo_app_driver_container_uninstall "siyuan" "${app_root}/siyuan" \
+    "b3log/siyuan"
 }
 
 luopo_app_marketplace_siyuan_menu() {
@@ -109,13 +110,25 @@ luopo_app_marketplace_siyuan_menu() {
 
 luopo_app_marketplace_karakeep_install() {
   local app_port="$1"
-  install git
-  luopo_app_marketplace_native_repo_sync "${gh_proxy}github.com/karakeep-app/karakeep.git" /home/docker/karakeep || return 1
-  cd /home/docker/karakeep/docker || return 1
-  [[ -f .env ]] || cp .env.sample .env
-  sed -i "s/3000:3000/${app_port}:3000/g" docker-compose.yml
-  docker compose pull || return 1
-  docker compose up -d --remove-orphans || return 1
+  local app_root compose_dir env_file project_name nextauth_secret meili_key
+  app_root="$(luopo_app_data_root)"
+  compose_dir="${app_root}/karakeep/docker"
+  env_file="${compose_dir}/.env"
+
+  install git openssl || return 1
+  luopo_app_marketplace_native_repo_sync "${gh_proxy:-}github.com/karakeep-app/karakeep.git" "${app_root}/karakeep" || return 1
+  if [[ ! -f "$env_file" ]]; then
+    cp "${compose_dir}/.env.sample" "$env_file" || return 1
+    nextauth_secret="$(openssl rand -base64 32)" || return 1
+    meili_key="$(openssl rand -hex 16)" || return 1
+    luopo_app_marketplace_native_set_env_value "$env_file" NEXTAUTH_SECRET "$nextauth_secret" || return 1
+    luopo_app_marketplace_native_set_env_value "$env_file" MEILI_MASTER_KEY "$meili_key" || return 1
+    luopo_app_marketplace_native_set_env_value "$env_file" NEXTAUTH_URL "http://localhost:${app_port}" || return 1
+  fi
+  luopo_app_marketplace_native_set_env_value "$env_file" KARAKEEP_PORT "${app_port}" || return 1
+  sed -i "s/3000:3000/${app_port}:3000/g" "${compose_dir}/docker-compose.yml" || return 1
+  project_name="$(luopo_app_compose_resolve_project "karakeep" "karakeep-web-1" "docker-web-1")"
+  luopo_app_driver_compose_up "$compose_dir" "$project_name"
 }
 
 luopo_app_marketplace_karakeep_update() {
@@ -124,18 +137,21 @@ luopo_app_marketplace_karakeep_update() {
 }
 
 luopo_app_marketplace_karakeep_uninstall() {
-  if [[ -d /home/docker/karakeep/docker ]]; then
-    cd /home/docker/karakeep/docker && docker compose down --rmi all
-  fi
-  rm -rf /home/docker/karakeep
-  echo "应用已卸载"
+  local app_root project_name
+  app_root="$(luopo_app_data_root)"
+  project_name="$(luopo_app_compose_resolve_project "karakeep" "karakeep-web-1" "docker-web-1")"
+  luopo_app_driver_compose_down "${app_root}/karakeep/docker" "$project_name" "${app_root}/karakeep"
 }
 
 luopo_app_marketplace_karakeep_menu() {
+  local container_name="karakeep-web-1"
+  if command -v docker >/dev/null 2>&1 && docker inspect --type container docker-web-1 >/dev/null 2>&1; then
+    container_name="docker-web-1"
+  fi
   luopo_app_marketplace_native_docker_app_menu \
     "65" \
     "Karakeep书签管理" \
-    "docker-web-1" \
+    "$container_name" \
     "" \
     "8110" \
     "自托管书签应用，带有 AI 辅助能力。" \
@@ -147,28 +163,39 @@ luopo_app_marketplace_karakeep_menu() {
 
 luopo_app_marketplace_linkwarden_install() {
   local app_port="$1"
-  local admin_password nextauth_secret postgres_password
-  install curl openssl
-  mkdir -p /home/docker/linkwarden
-  cd /home/docker/linkwarden || return 1
-  curl -fsSL "${gh_proxy}raw.githubusercontent.com/linkwarden/linkwarden/refs/heads/main/docker-compose.yml" -o docker-compose.yml || return 1
-  if [[ ! -f .env ]]; then
-    curl -fsSL "${gh_proxy}raw.githubusercontent.com/linkwarden/linkwarden/refs/heads/main/.env.sample" -o .env || return 1
-    admin_password="$(openssl rand -hex 8)"
-    nextauth_secret="$(openssl rand -base64 32)"
-    postgres_password="$(openssl rand -base64 16)"
-    luopo_app_marketplace_native_set_env_value .env NEXTAUTH_SECRET "${nextauth_secret}"
-    luopo_app_marketplace_native_set_env_value .env POSTGRES_PASSWORD "${postgres_password}"
-    luopo_app_marketplace_native_set_env_value .env ADMIN_EMAIL "admin@example.com"
-    luopo_app_marketplace_native_set_env_value .env ADMIN_PASSWORD "${admin_password}"
+  local admin_password="" nextauth_secret postgres_password current_url=""
+  local app_root compose_dir env_file project_name
+  app_root="$(luopo_app_data_root)"
+  compose_dir="${app_root}/linkwarden"
+  env_file="${compose_dir}/.env"
+
+  install curl openssl || return 1
+  mkdir -p "$compose_dir" || return 1
+  curl -fsSL "${gh_proxy:-}raw.githubusercontent.com/linkwarden/linkwarden/refs/heads/main/docker-compose.yml" \
+    -o "${compose_dir}/docker-compose.yml" || return 1
+  if [[ ! -f "$env_file" ]]; then
+    curl -fsSL "${gh_proxy:-}raw.githubusercontent.com/linkwarden/linkwarden/refs/heads/main/.env.sample" \
+      -o "$env_file" || return 1
+    admin_password="$(openssl rand -hex 8)" || return 1
+    nextauth_secret="$(openssl rand -base64 32)" || return 1
+    postgres_password="$(openssl rand -base64 16)" || return 1
+    luopo_app_marketplace_native_set_env_value "$env_file" NEXTAUTH_SECRET "${nextauth_secret}" || return 1
+    luopo_app_marketplace_native_set_env_value "$env_file" POSTGRES_PASSWORD "${postgres_password}" || return 1
+    luopo_app_marketplace_native_set_env_value "$env_file" ADMIN_EMAIL "admin@example.com" || return 1
+    luopo_app_marketplace_native_set_env_value "$env_file" ADMIN_PASSWORD "${admin_password}" || return 1
+    luopo_app_marketplace_native_set_env_value "$env_file" NEXTAUTH_URL "http://localhost:${app_port}" || return 1
   else
-    admin_password=""
+    current_url="$(awk -F= '$1 == "NEXTAUTH_URL" { sub(/^[^=]*=/, ""); print; exit }' "$env_file")"
+    if [[ -z "$current_url" || "$current_url" =~ ^http://localhost(:[0-9]+)?/?$ ]]; then
+      luopo_app_marketplace_native_set_env_value "$env_file" NEXTAUTH_URL "http://localhost:${app_port}" || return 1
+    fi
   fi
-  sed -i "s/3000:3000/${app_port}:3000/g" docker-compose.yml
-  luopo_app_marketplace_native_set_env_value .env NEXTAUTH_URL "http://localhost:${app_port}"
-  luopo_app_marketplace_native_set_env_value .env NEXT_PUBLIC_CREDENTIALS_ENABLED "true"
-  docker compose pull || return 1
-  docker compose up -d --remove-orphans || return 1
+  sed -i "s/3000:3000/${app_port}:3000/g" "${compose_dir}/docker-compose.yml" || return 1
+  if ! grep -q '^NEXT_PUBLIC_CREDENTIALS_ENABLED=' "$env_file" 2>/dev/null; then
+    luopo_app_marketplace_native_set_env_value "$env_file" NEXT_PUBLIC_CREDENTIALS_ENABLED "true" || return 1
+  fi
+  project_name="$(luopo_app_compose_resolve_project "linkwarden" "linkwarden-linkwarden-1")"
+  luopo_app_driver_compose_up "$compose_dir" "$project_name" || return 1
   if [[ -n "$admin_password" ]]; then
     echo "默认管理员: admin@example.com"
     echo "默认密码: ${admin_password}"
@@ -183,11 +210,10 @@ luopo_app_marketplace_linkwarden_update() {
 }
 
 luopo_app_marketplace_linkwarden_uninstall() {
-  if [[ -d /home/docker/linkwarden ]]; then
-    cd /home/docker/linkwarden && docker compose down --rmi all
-  fi
-  rm -rf /home/docker/linkwarden
-  echo "应用已卸载"
+  local app_root project_name
+  app_root="$(luopo_app_data_root)"
+  project_name="$(luopo_app_compose_resolve_project "linkwarden" "linkwarden-linkwarden-1")"
+  luopo_app_driver_compose_down "${app_root}/linkwarden" "$project_name" "${app_root}/linkwarden"
 }
 
 luopo_app_marketplace_linkwarden_menu() {

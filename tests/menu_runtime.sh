@@ -136,43 +136,6 @@ test_app_marketplace() (
   fi
 )
 
-# Rendering uses these doubles instead of inspecting host packages or tmux.
-# shellcheck disable=SC2329
-test_submenus() (
-  local output frame_count=0
-  clear() {
-    ((frame_count += 1))
-    ((frame_count <= 1)) || fail "menu kept redrawing after input ended"
-  }
-
-  entry_load_module "$ROOT_DIR/modules/luopo/basic_tools/menu.sh" luopo_basic_tools_menu || fail "tools lazy loading failed"
-  # Sourcing modules defines the host probes; replace them after loading.
-  luopo_basic_tools_detect_package_manager() { printf 'test-packages\n'; }
-  luopo_basic_tools_print_status_table() { :; }
-  output="$(luopo_render_basic_tools_menu)" || fail "tools rendering failed"
-  assert_menu_rows "$output" "${LUOPO_BASIC_TOOLS_ITEMS[@]}" '0|返回主菜单'
-  luopo_basic_tools_menu </dev/null >/dev/null || fail "tools should return on EOF"
-
-  entry_load_module "$ROOT_DIR/modules/luopo/network_test/menu.sh" luopo_network_test_menu || fail "network-test lazy loading failed"
-  output="$(luopo_render_network_test_menu)" || fail "network-test rendering failed"
-  assert_menu_rows "$output" "${LUOPO_NETWORK_TEST_ITEMS[@]}" '0|返回主菜单'
-  frame_count=0
-  luopo_network_test_menu </dev/null >/dev/null || fail "network-test menu should return on EOF"
-
-  entry_load_module "$ROOT_DIR/modules/luopo/warp_management/menu.sh" luopo_warp_management_menu || fail "WARP lazy loading failed"
-  output="$(luopo_render_warp_menu)" || fail "WARP rendering failed"
-  assert_menu_rows "$output" "${LUOPO_WARP_ITEMS[@]}" '0|返回主菜单'
-  frame_count=0
-  luopo_warp_management_menu </dev/null >/dev/null || fail "WARP menu should return on EOF"
-
-  entry_load_module "$ROOT_DIR/modules/luopo/workspace/menu.sh" luopo_workspace_menu || fail "workspace lazy loading failed"
-  luopo_workspace_list_sessions() { :; }
-  output="$(luopo_render_workspace_menu)" || fail "workspace rendering failed"
-  assert_menu_rows "$output" "${LUOPO_WORKSPACE_ITEMS[@]}" '0|返回主菜单'
-  frame_count=0
-  luopo_workspace_menu </dev/null >/dev/null || fail "workspace should return on EOF"
-)
-
 # Root/OS/terminal probes are replaced only inside this test subprocess.
 # shellcheck disable=SC2329
 test_input_end() (
@@ -190,10 +153,10 @@ test_input_end() (
   main_menu </dev/null >/dev/null || fail "main menu should exit cleanly on EOF"
 )
 
-# The grouped menus use these probes and action doubles through the real dispatcher.
+# All six grouped menus share the same structural contract through their real loaders.
 # shellcheck disable=SC2329
 test_grouped_menus() (
-  local kind menu renderer dispatch row number label handler expected output
+  local kind module_path menu renderer dispatch row number label handler expected output
   local frame_count=0
   local -a items rows
   clear() {
@@ -201,40 +164,121 @@ test_grouped_menus() (
     ((frame_count <= 1)) || fail "$kind redrew after the input ended or returned"
   }
   press_enter() { printf 'PAUSE\n'; }
+  send_stats() { :; }
 
-  for kind in ldnmp system_tools; do
-    menu="luopo_${kind}_menu"
-    renderer="luopo_render_${kind}_menu"
-    dispatch="luopo_${kind}_dispatch_choice"
-    entry_load_module "$ROOT_DIR/modules/luopo/$kind/menu.sh" "$menu" || fail "$kind lazy loading failed"
+  for kind in basic_tools warp network_test workspace ldnmp system_tools; do
+    case "$kind" in
+      basic_tools)
+        module_path="$ROOT_DIR/modules/luopo/basic_tools/menu.sh"
+        menu="luopo_basic_tools_menu"
+        renderer="luopo_render_basic_tools_menu"
+        dispatch="luopo_dispatch_basic_tools_action"
+        ;;
+      warp)
+        module_path="$ROOT_DIR/modules/luopo/warp_management/menu.sh"
+        menu="luopo_warp_management_menu"
+        renderer="luopo_render_warp_menu"
+        dispatch="luopo_warp_dispatch_choice"
+        ;;
+      network_test)
+        module_path="$ROOT_DIR/modules/luopo/network_test/menu.sh"
+        menu="luopo_network_test_menu"
+        renderer="luopo_render_network_test_menu"
+        dispatch="luopo_dispatch_network_test_action"
+        ;;
+      workspace)
+        module_path="$ROOT_DIR/modules/luopo/workspace/menu.sh"
+        menu="luopo_workspace_menu"
+        renderer="luopo_render_workspace_menu"
+        dispatch="luopo_dispatch_workspace_action"
+        ;;
+      ldnmp)
+        module_path="$ROOT_DIR/modules/luopo/ldnmp/menu.sh"
+        menu="luopo_ldnmp_menu"
+        renderer="luopo_render_ldnmp_menu"
+        dispatch="luopo_ldnmp_dispatch_choice"
+        ;;
+      system_tools)
+        module_path="$ROOT_DIR/modules/luopo/system_tools/menu.sh"
+        menu="luopo_system_tools_menu"
+        renderer="luopo_render_system_tools_menu"
+        dispatch="luopo_system_tools_dispatch_choice"
+        ;;
+    esac
+
+    entry_load_module "$module_path" "$menu" || fail "$kind lazy loading failed"
     gl_huang='' gl_kjlan='' gl_bai=''
+    luopo_basic_tools_detect_package_manager() { printf 'test-packages\n'; }
+    luopo_basic_tools_print_status_table() { :; }
+    luopo_workspace_list_sessions() { :; }
     luopo_ldnmp_render_status_banner() { printf 'STATUS\n'; }
-    if [[ "$kind" == ldnmp ]]; then
-      luopo_ldnmp_install_wordpress() {
-        printf 'WORDPRESS\n'
-        return 1
-      }
-      items=("${LUOPO_LDNMP_ITEMS[@]}")
-      expected=WORDPRESS
-      output="$("$dispatch" 2)" || fail "$kind action failure ended the menu"
-    else
-      luopo_system_tools_show_ports() {
-        printf 'PORTS\n'
-        return 1
-      }
-      items=("${LUOPO_SYSTEM_TOOLS_ITEMS[@]}")
-      expected=PORTS
-      output="$("$dispatch" 11)" || fail "$kind action failure ended the menu"
-    fi
-    [[ "$output" == "$expected" ]] || fail "$kind selected the wrong action"
+
+    case "$kind" in
+      basic_tools)
+        luopo_basic_tools_install_curl() {
+          printf 'CURL\n'
+          return 1
+        }
+        items=("${LUOPO_BASIC_TOOLS_ITEMS[@]}")
+        expected=CURL
+        output="$("$dispatch" 1)" || fail "$kind action failure ended the menu"
+        ;;
+      warp)
+        luopo_warp_status() {
+          printf 'WARP_STATUS\n'
+          return 0
+        }
+        items=("${LUOPO_WARP_ITEMS[@]}")
+        expected=$'WARP_STATUS\nPAUSE'
+        output="$("$dispatch" 1)" || fail "$kind action failure ended the menu"
+        ;;
+      network_test)
+        luopo_network_test_chatgpt_unlock() {
+          printf 'CHATGPT\n'
+          return 1
+        }
+        items=("${LUOPO_NETWORK_TEST_ITEMS[@]}")
+        expected=CHATGPT
+        output="$("$dispatch" 1)" || fail "$kind action failure ended the menu"
+        ;;
+      workspace)
+        luopo_workspace_open_work1() {
+          printf 'WORK1\n'
+          return 1
+        }
+        items=("${LUOPO_WORKSPACE_ITEMS[@]}")
+        expected=WORK1
+        output="$("$dispatch" 1)" || fail "$kind action failure ended the menu"
+        ;;
+      ldnmp)
+        luopo_ldnmp_install_wordpress() {
+          printf 'WORDPRESS\n'
+          return 1
+        }
+        items=("${LUOPO_LDNMP_ITEMS[@]}")
+        expected=WORDPRESS
+        output="$("$dispatch" 2)" || fail "$kind action failure ended the menu"
+        ;;
+      system_tools)
+        luopo_system_tools_show_ports() {
+          printf 'PORTS\n'
+          return 1
+        }
+        items=("${LUOPO_SYSTEM_TOOLS_ITEMS[@]}")
+        expected=PORTS
+        output="$("$dispatch" 11)" || fail "$kind action failure ended the menu"
+        ;;
+    esac
+
+    [[ "$output" == "$expected" ]] || fail "$kind selected the wrong action: $output"
     rows=()
     for row in "${items[@]}"; do
       case "$row" in
         ---) rows+=('----------------------------------------') ;;
         '##|'*) rows+=("[ ${row#*|} ]") ;;
         *)
-          IFS='|' read -r number label handler <<<"$row"
-          declare -F "$handler" >/dev/null || fail "$kind option $number has no handler"
+          IFS='|' read -r number label handler _ <<<"$row"
+          declare -F "$handler" >/dev/null || fail "$kind option $number has no handler: $handler"
           printf -v expected '%-4s %s' "${number}." "$label"
           rows+=("$expected")
           ;;
@@ -255,10 +299,125 @@ test_grouped_menus() (
   done
 )
 
+# Phase 3 behavioral checks cover BBR/Docker EOF loops, cancel pauses, cleanup preview,
+# volume backup safety, custom package splitting, and marker-managed .bashrc edits.
+# shellcheck disable=SC2329
+test_bbr_docker_and_phase3_behaviors() (
+  local tmp_dir output frame_count=0 m rc
+  tmp_dir="$(mktemp -d)"
+  trap 'rm -rf -- "$tmp_dir"' EXIT
+
+  clear() {
+    ((frame_count += 1))
+    ((frame_count <= 4)) || fail "menu kept redrawing unexpectedly"
+  }
+  press_enter() { printf 'PAUSE\n'; }
+  send_stats() { :; }
+
+  # 1. BBR menu EOF and 0-return.
+  entry_load_module "$ROOT_DIR/modules/luopo/bbr_management/menu.sh" luopo_bbr_management_menu || fail "bbr lazy loading failed"
+  LUOPO_BBR_FORCE_MENU=1
+  frame_count=0
+  output="$(luopo_bbr_management_menu </dev/null)" || fail "bbr menu did not return on EOF"
+  [[ "$output" == *"当前TCP阻塞算法:"* && "$output" == *"[ BBRv3 管理 ]"* ]] || fail "bbr menu render mismatch"
+  frame_count=0
+  output="$(luopo_bbr_management_menu <<<0)" || fail "bbr menu did not return on 0"
+  [[ "$output" != *PAUSE* ]] || fail "bbr menu paused on 0"
+
+  # 2. Docker manager and all 5 child menus EOF and 0-return.
+  entry_load_module "$ROOT_DIR/modules/luopo/docker/manager.sh" docker_manager || fail "docker lazy loading failed"
+  luopo_docker_print_overview() { printf 'OVERVIEW\n'; }
+  for m in docker_manager container_manager_menu image_manager_menu network_manager_menu volume_manager_menu backup_migrate_restore_menu; do
+    frame_count=0
+    "$m" </dev/null >/dev/null || fail "$m did not return on EOF"
+    frame_count=0
+    output="$("$m" <<<0)" || fail "$m did not return on 0"
+    [[ "$output" != *PAUSE* ]] || fail "$m paused on 0"
+  done
+
+  # 3. Cancelling container deletion via 0 or n produces zero PAUSE output.
+  docker_check_ready() { return 0; }
+  docker() {
+    case "$1" in
+      ps)
+        if [[ "$*" == *"--format"* ]]; then
+          printf 'aaa111\tweb [aaa111] | Up | nginx\n'
+          printf 'bbb222\tdb [bbb222] | Exited | mariadb\n'
+        fi
+        ;;
+      system)
+        printf 'TYPE  TOTAL  ACTIVE\n'
+        ;;
+      image)
+        printf '\n'
+        ;;
+      volume)
+        if [[ "$*" == *"--format"* ]]; then
+          printf 'myvol\tmyvol | local\n'
+        fi
+        ;;
+      run)
+        printf 'DOCKER_RUN=%s\n' "$*"
+        ;;
+      rm)
+        fail "cancelled delete must not invoke docker rm"
+        ;;
+    esac
+  }
+  frame_count=0
+  output="$(container_manager_menu <<<$'7\n0\n0')" || fail "container cancel via 0 failed"
+  [[ "$output" != *PAUSE* ]] || fail "container selector 0 cancel forced an extra pause"
+  frame_count=0
+  output="$(container_manager_menu <<<$'7\n2\nn\n0')" || fail "container cancel via n failed"
+  [[ "$output" != *PAUSE* ]] || fail "container confirmation n cancel forced an extra pause"
+
+  # 4. docker cleanup previews resources before confirmation and cancels on n.
+  output="$(luopo_docker_cleanup_all <<<$'n')" || fail "cleanup cancel failed"
+  [[ "$output" == *"待清理的 Docker 资源预览"* && "$output" == *"TYPE  TOTAL  ACTIVE"* && "$output" == *"已取消"* ]] || fail "cleanup preview missing: $output"
+
+  # 5. volume backup passes BACKUP_NAME via -e without interpolating into sh -c.
+  output="$(luopo_docker_volume_backup <<<$'1\n'"$tmp_dir"'/safe;name.tar.gz')" || fail "volume backup failed"
+  [[ "$output" == *'-e BACKUP_NAME=safe;name.tar.gz'* && "$output" == *'sh -c cd /volume && tar czf "/backup/$BACKUP_NAME" .'* ]] || fail "volume backup interpolated filename: $output"
+
+  # 6. basic_tools custom install splits multiple names and rejects shell injection.
+  entry_load_module "$ROOT_DIR/modules/luopo/basic_tools/menu.sh" luopo_basic_tools_menu || fail "basic_tools load failed"
+  LUOPO_PKG_MGR_OVERRIDE=apt
+  apt-get() {
+    printf '%s\n' "$*" >>"$tmp_dir/apt.log"
+    return 0
+  }
+  luopo_basic_tools_install_custom <<<'pkg_alpha pkg_beta' >/dev/null || fail "custom multi-package install failed"
+  grep -qxF 'install -y pkg_alpha pkg_beta' "$tmp_dir/apt.log" || fail "custom install did not split multiple package names"
+  output="$(luopo_basic_tools_install_custom <<<'bad;id' 2>&1)" || fail "custom invalid token should be handled cleanly"
+  [[ "$output" == *"非法的软件包名称"* || "$output" == *"指定工具安装失败"* ]] || fail "custom install failed to reject shell metacharacters: $output"
+
+  # 7. workspace SSH mode marker management preserves surrounding .bashrc lines.
+  entry_load_module "$ROOT_DIR/modules/luopo/workspace/menu.sh" luopo_workspace_menu || fail "workspace load failed"
+  LUOPO_WORKSPACE_BASHRC="$tmp_dir/bashrc"
+  cat >"$LUOPO_WORKSPACE_BASHRC" <<'EOF'
+export FOO=bar
+EOF
+  install() { return 0; }
+  tmux_run() { :; }
+  tmux() { return 0; }
+  luopo_workspace_enable_ssh_mode >/dev/null || fail "enable ssh mode failed"
+  grep -qxF '# >>> luopo-workspace-ssh >>>' "$LUOPO_WORKSPACE_BASHRC" || fail "missing ssh mode start marker"
+  grep -q '$- == \*i\*' "$LUOPO_WORKSPACE_BASHRC" || fail "ssh mode missing interactive TTY guard"
+  grep -qxF 'export FOO=bar' "$LUOPO_WORKSPACE_BASHRC" || fail "enable ssh mode clobbered existing bashrc"
+  luopo_workspace_disable_ssh_mode >/dev/null || fail "disable ssh mode failed"
+  if grep -q 'luopo-workspace-ssh' "$LUOPO_WORKSPACE_BASHRC"; then
+    fail "disable ssh mode did not remove marker block"
+  fi
+  grep -qxF 'export FOO=bar' "$LUOPO_WORKSPACE_BASHRC" || fail "disable ssh mode removed unrelated bashrc line"
+  rc=0
+  luopo_workspace_is_ssh_mode_enabled || rc=$?
+  ((rc != 0)) || fail "ssh mode still reported enabled after disable"
+)
+
 test_main_menu
 test_main_dispatch
 test_app_marketplace
-test_submenus
-test_grouped_menus
 test_input_end
+test_grouped_menus
+test_bbr_docker_and_phase3_behaviors
 printf '[PASS] menu runtime checks passed\n'

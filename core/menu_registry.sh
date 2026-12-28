@@ -31,39 +31,3 @@ find_menu_item() {
   done
   return 1
 }
-
-menu_item_number() {
-  local item="$1"
-  IFS='|' read -r number _ <<<"$item"
-  printf '%s\n' "$number"
-}
-
-menu_item_label_key() {
-  local item="$1"
-  IFS='|' read -r _ label_key _ <<<"$item"
-  printf '%s\n' "$label_key"
-}
-
-menu_item_handler() {
-  local item="$1"
-  IFS='|' read -r _ _ handler _ <<<"$item"
-  printf '%s\n' "$handler"
-}
-
-menu_item_action_name() {
-  local item="$1"
-  IFS='|' read -r _ _ _ action_name _ <<<"$item"
-  printf '%s\n' "$action_name"
-}
-
-menu_item_pause_mode() {
-  local item="$1"
-  IFS='|' read -r _ _ _ _ pause_mode _ <<<"$item"
-  printf '%s\n' "$pause_mode"
-}
-
-menu_item_group() {
-  local item="$1"
-  IFS='|' read -r _ _ _ _ _ group <<<"$item"
-  printf '%s\n' "$group"
-}

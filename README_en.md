@@ -42,6 +42,27 @@ English UI:
 z en
 ```
 
+### 3) CLI Shortcuts
+
+```bash
+z help                                    # Show all CLI commands (synced with Menu 12 -> 65)
+z version                                 # Show toolkit version
+z info                                    # Show system overview
+z diagnose                                # Collect atomic diagnostics archive (.tar.gz)
+z update | z clean                        # System update / cleanup
+z install <pkg...> | z remove <pkg...>    # Multi-distro package install / remove
+z start|stop|restart|status|enable <svc...> # Service control (systemctl/rc-service/service)
+z docker [install|ps|img|net|vol|status]  # Docker quick actions
+z web [status|opt]                        # LDNMP site status & optimization
+z app [id|slug]                           # Open App market or jump to an app
+z frps | z frpc                           # FRP server / client management
+z ssh [port|key|remote]                   # SSH port / keys / remote manager
+z swap [MB]                               # Swap management
+z port | z dns | z time [TZ]              # Firewall / DNS / timezone
+z dd | z nhyh | z trash | z backup        # Reinstall / kernel tune / trash / backup
+z rsync | z disk | z ssl                  # Remote sync / disk tools / site & SSL status
+```
+
 ## Main Menu (Current)
 
 ```text
@@ -77,17 +98,13 @@ Enter choice:
 
 ## Current Architecture Status
 
-- Main entry: `toolkit.sh`
-- Main menu: `core/menu.sh`
-- Main menu registry: `core/menu_registry.sh`
-- Main menu dispatcher: `core/menu_dispatcher.sh`
-- Feature loading: the main menu loads lightweight entries, then loads feature modules on first use
-- Menu rendering: the main menu, Tools, WARP, Network test, Site builder, Workspace, and System tools parse registry rows directly to reduce subprocess overhead and return cleanly when input ends
+- Main entry & CLI router: `toolkit.sh` + `core/cli.sh` (`z <cmd>` subcommand routing synced with Menu `12 -> 65`)
+- Registry-driven menu & unified UI engine: `core/menu.sh`, `core/menu_registry.sh`, `core/menu_dispatcher.sh`, `core/ui.sh` (40-char `====` single-column grouped menus across main, Level-2, and Level-3 submenus, EOF-safe input loops, `(Y/N)` confirmations, and immediate `0` return without duplicate pauses)
+- Shared core system services: `core/paths.sh`, `core/env.sh`, `core/pkg.sh`, `core/firewall.sh`, `core/ssh_system.sh`, `core/docker_runtime.sh`, `core/diagnose.sh` (Ubuntu/Debian first-class with `apt`/`dnf`/`yum`/`apk`/`pacman`/`zypper` multi-distro compatibility, SSH port lockout protection, `sshd -t` validation/rollback, `DOCKER-USER` firewall rule ordering, and atomic `.tar.gz` diagnostic bundles)
 - Active feature modules: `modules/luopo/`
-- App market: the first screen reads local app state once and loads app implementations only after selection
-- App cache: global associative arrays preserve labels, installation state, and legacy ID compatibility after lazy loading
-- App installation: shared workflows validate ports, support cancellation, and report dependency, download, installation, or state-saving failures; port settings use temporary-file replacement
-- App backups: archives become available only after compression succeeds; restore validates the archive first and does not report failed operations as complete
+- Declarative App market (`modules/luopo/app_marketplace/`): single-pass local state rendering, collision-safe legacy ID mapping, atomic `appno.txt` updates, table-driven per-group lazy loading (`LUOPO_APP_MARKETPLACE_ROUTES`, including `z app <slug>`, `z frps`, and `z frpc`), declarative container/Compose/script drivers (`native/drivers.sh`), Compose `-p` project isolation preserving `.env` & `$PWD`, secondary port conflict checks, pull-before-remove updates, and multi-arch FRP (`snowdreamtech/frps` & `frpc`) with tunnel rule CRUD
+- Declarative Site builder (`modules/luopo/ldnmp/`): reusable PHP & proxied-container site recipes (`sites/recipes.sh`), domain path-traversal validation, IP-SAN self-signed HTTPS, Stream L4 `stream {}` auto-include with `nginx -t` rollback, Clone/Alias domains, phpMyAdmin, GoAccess, Cloudflare Real-IP, and archive-validated rollback restore
+- Automated verification suite (`tests/`): `smoke_menu.sh` orchestrating `core_runtime.sh`, `cli_runtime.sh`, `menu_runtime.sh`, `app_marketplace_runtime.sh`, and `ldnmp_and_system_tools_runtime.sh`
 - Retained but inactive: script hub code at `modules/scripts_hub.sh` and index at `integrations/index.json`
 - Upstream reference backup: `vendor/luopo.sh` may be kept locally, but is not uploaded to GitHub
 
@@ -109,14 +126,14 @@ Retired menu drafts are kept locally and no longer uploaded to GitHub:
 | Menu | Highlights |
 | --- | --- |
 | 4. Tools | Common packages, terminal utilities, editors, small CLI tools, bulk install/remove |
-| 5. BBR | BBR / BBRv3 management and upstream network-acceleration script integration |
-| 6. Docker | Install/upgrade, global status, numbered container/image/network/volume selection, destructive-action confirmation, IPv6, backup/migrate/restore |
+| 5. BBR | Cross-distro native BBR/FQ toggle, Debian/Ubuntu XanMod BBRv3 (psABI v1–v3 detection & last-kernel uninstall guard), optional TCPX suite |
+| 6. Docker | Install/upgrade, global status, numbered container/image/network/volume selection, cleanup preview & destructive confirmation, IPv6, SSH remote migration, validated backup/restore |
 | 7. WARP | Upstream WARP management script integration |
 | 8. Network test | Unlock tests, route tracing, bandwidth tests, hardware benchmarks, all-in-one test suites |
-| 9. Site builder | LDNMP, WordPress, reverse proxy, redirects, full-site backup/restore, security and tuning |
-| 10. App market | Locally maintained catalog with Docker app install, configuration-preserving updates, uninstall, backup, and restore |
+| 9. Site builder | LDNMP, declarative site recipes, reverse proxy/redirects, Stream L4 proxy (`nginx -t` rollback), Clone/Alias domains, phpMyAdmin, GoAccess, Cloudflare Real-IP, validated backup/restore |
+| 10. App market | Declarative app drivers, per-group lazy loading, Compose `-p` isolation & config-preserving updates, multi-arch FRP (`frps`/`frpc` tunnel rule CRUD), backup/restore |
 | 11. Workspace | Tmux workspaces, persistent SSH mode, custom workspaces, command injection |
-| 12. System tools | SSH, timezone, hostname, ports, swap, users, firewall, logs, environment variables, and more |
+| 12. System tools | SSH lockout-safe port/key tools, hardened firewall manager, timezone/hostname/swap/users/logs/env, atomic `0600` rsync & SSH manager, root/boot-safe disk tools, `z` CLI help |
 
 ## Update and Rollback
 

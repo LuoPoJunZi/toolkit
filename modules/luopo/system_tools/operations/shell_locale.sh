@@ -24,30 +24,28 @@ luopo_system_tools_apply_shell_theme() {
 }
 
 luopo_system_tools_shell_theme_menu() {
-  if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
-    echo "请使用 root 权限运行此功能。"
-    return 1
-  fi
+  local choice ps1_line=""
+  root_use || return 1
 
   send_stats "命令行美化工具"
 
   while true; do
     clear
+    ui_frame_line
     echo "命令行美化工具"
-    echo "------------------------"
-    echo -e "1. \033[1;32mroot \033[1;34mlocalhost \033[1;31m~ \033[0m${gl_bai:-}#"
-    echo -e "2. \033[1;35mroot \033[1;36mlocalhost \033[1;33m~ \033[0m${gl_bai:-}#"
-    echo -e "3. \033[1;31mroot \033[1;32mlocalhost \033[1;34m~ \033[0m${gl_bai:-}#"
-    echo -e "4. \033[1;36mroot \033[1;33mlocalhost \033[1;37m~ \033[0m${gl_bai:-}#"
-    echo -e "5. \033[1;37mroot \033[1;31mlocalhost \033[1;32m~ \033[0m${gl_bai:-}#"
-    echo -e "6. \033[1;33mroot \033[1;34mlocalhost \033[1;35m~ \033[0m${gl_bai:-}#"
-    echo "7. root localhost ~ #"
-    echo "------------------------"
-    echo "0. 返回上一级选单"
-    echo "------------------------"
-    read -r -p "输入你的选择: " choice
+    ui_frame_line
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "1." "${gl_bai:-}" "绿蓝红高亮主题" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "2." "${gl_bai:-}" "紫青黄高亮主题" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "3." "${gl_bai:-}" "红绿蓝高亮主题" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "4." "${gl_bai:-}" "青黄白高亮主题" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "5." "${gl_bai:-}" "白红绿高亮主题" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "6." "${gl_bai:-}" "黄蓝紫高亮主题" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "7." "${gl_bai:-}" "恢复默认无色主题" "${gl_bai:-}"
+    ui_sep_line "${gl_kjlan:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "0." "${gl_bai:-}" "返回上一级选单" "${gl_bai:-}"
+    ui_frame_line
+    read -r -p "输入你的选择: " choice || return 0
 
-    local ps1_line=""
     case "$choice" in
       1) ps1_line="PS1='\\[\\033[1;32m\\]\\u\\[\\033[0m\\]@\\[\\033[1;34m\\]\\h\\[\\033[0m\\] \\[\\033[1;31m\\]\\w\\[\\033[0m\\] # '" ;;
       2) ps1_line="PS1='\\[\\033[1;35m\\]\\u\\[\\033[0m\\]@\\[\\033[1;36m\\]\\h\\[\\033[0m\\] \\[\\033[1;33m\\]\\w\\[\\033[0m\\] # '" ;;
@@ -72,10 +70,7 @@ luopo_system_tools_apply_locale() {
   local locale_name="$1"
   local locale_label="$2"
 
-  if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
-    echo "请使用 root 权限运行此功能。"
-    return 1
-  fi
+  root_use || return 1
 
   if command -v locale-gen >/dev/null 2>&1; then
     if [[ -f /etc/locale.gen ]] && ! grep -q "^${locale_name} UTF-8" /etc/locale.gen; then
@@ -102,20 +97,23 @@ luopo_system_tools_apply_locale() {
 }
 
 luopo_system_tools_language_menu() {
+  local choice
   send_stats "切换系统语言"
 
   while true; do
     clear
+    ui_frame_line
     echo "系统语言切换"
+    ui_frame_line
     echo "当前系统语言: ${LANG:-未知}"
-    echo "------------------------"
-    echo "1. 英文"
-    echo "2. 简体中文"
-    echo "3. 繁体中文"
-    echo "------------------------"
-    echo "0. 返回上一级选单"
-    echo "------------------------"
-    read -r -p "输入你的选择: " choice
+    ui_sep_line "${gl_kjlan:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "1." "${gl_bai:-}" "英文 (en_US.UTF-8)" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "2." "${gl_bai:-}" "简体中文 (zh_CN.UTF-8)" "${gl_bai:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "3." "${gl_bai:-}" "繁体中文 (zh_TW.UTF-8)" "${gl_bai:-}"
+    ui_sep_line "${gl_kjlan:-}"
+    printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "0." "${gl_bai:-}" "返回上一级选单" "${gl_bai:-}"
+    ui_frame_line
+    read -r -p "输入你的选择: " choice || return 0
 
     case "$choice" in
       1) luopo_system_tools_apply_locale "en_US.UTF-8" "英文" ;;
