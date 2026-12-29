@@ -14,7 +14,7 @@ luopo_system_tools_reinstall_menu() {
     ui_frame_line
     echo "一键重装系统"
     ui_frame_line
-    echo -e "${gl_hong:-}注意:${gl_bai:-} 重装会清空磁盘并自动重启，请先备份。"
+    echo -e "${gl_hong:-}注意:${gl_bai:-} 重装将清空磁盘并重启，请先备份。"
     ui_sep_line "${gl_kjlan:-}"
     ui_category_header "Debian / Ubuntu" "${gl_kjlan:-}"
     printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "1." "${gl_bai:-}" "Debian 13" "${gl_bai:-}"

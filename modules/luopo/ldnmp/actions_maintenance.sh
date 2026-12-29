@@ -95,7 +95,7 @@ sshpass -e scp -P "$REMOTE_PORT" -o StrictHostKeyChecking=no "$backup_file" "roo
 EOF
   chmod 700 "$runner_file"
 
-  echo "------------------------"
+  echo "----------------------------------------"
   echo "1. 每周备份"
   echo "2. 每天备份"
   read -r -p "请输入你的选择: " dingshi || {
@@ -148,7 +148,7 @@ luopo_ldnmp_restore_all() {
   backup_dir="$(dirname "$web_root")"
   send_stats "LDNMP环境还原"
   echo "可用的站点备份"
-  echo "-------------------------"
+  echo "----------------------------------------"
   luopo_ldnmp_list_files_by_mtime "$backup_dir" '*.gz'
   echo
   read -r -p "回车还原最新备份，输入文件名/路径还原指定备份，输入0退出: " filename || return 0

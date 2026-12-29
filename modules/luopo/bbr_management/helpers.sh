@@ -55,7 +55,7 @@ luopo_bbr_xanmod_status() {
     return 0
   fi
   if command -v dpkg-query >/dev/null 2>&1 && dpkg-query -W -f='${Status}\n' 'linux-xanmod*' 2>/dev/null | grep -q 'install ok installed'; then
-    echo "XanMod 已安装，待重启生效 (当前: ${kernel_ver})"
+    echo "XanMod 已安装 (待重启)"
     return 0
   fi
   echo "未安装 XanMod (${kernel_ver})"

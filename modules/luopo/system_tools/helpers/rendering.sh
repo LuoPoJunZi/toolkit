@@ -37,7 +37,7 @@ luopo_system_tools_print_generated_credentials() {
   local last_names=("Smith" "Johnson" "Brown" "Davis" "Wilson" "Miller" "Jones" "Garcia" "Martinez" "Williams" "Lee" "Gonzalez" "Rodriguez" "Hernandez")
 
   echo "随机用户名"
-  echo "------------------------"
+  echo "----------------------------------------"
   for i in {1..5}; do
     username="user$(_luopo_random_chars '_a-z0-9' 6)"
     echo "随机用户名 $i: $username"
@@ -45,7 +45,7 @@ luopo_system_tools_print_generated_credentials() {
 
   echo
   echo "随机姓名"
-  echo "------------------------"
+  echo "----------------------------------------"
   for i in {1..5}; do
     first_name_index=$((RANDOM % ${#first_names[@]}))
     last_name_index=$((RANDOM % ${#last_names[@]}))
@@ -55,7 +55,7 @@ luopo_system_tools_print_generated_credentials() {
 
   echo
   echo "随机UUID"
-  echo "------------------------"
+  echo "----------------------------------------"
   for i in {1..5}; do
     uuid="$(cat /proc/sys/kernel/random/uuid)"
     echo "随机UUID $i: $uuid"
@@ -63,7 +63,7 @@ luopo_system_tools_print_generated_credentials() {
 
   echo
   echo "16位随机密码"
-  echo "------------------------"
+  echo "----------------------------------------"
   for i in {1..5}; do
     password="$(_luopo_random_chars '_A-Za-z0-9' 16)"
     echo "随机密码 $i: $password"

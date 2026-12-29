@@ -195,7 +195,7 @@ luopo_system_tools_disk_manager_menu() {
     ui_frame_line
     echo "硬盘分区管理"
     ui_frame_line
-    echo -e "${gl_huang:-}高风险功能: 请勿对系统盘或生产数据盘随意操作。${gl_bai:-}"
+    echo -e "${gl_huang:-}警告: 勿对系统盘或数据盘随意操作。${gl_bai:-}"
     ui_sep_line "${gl_kjlan:-}"
     luopo_system_tools_disk_list_partitions
     ui_sep_line "${gl_kjlan:-}"

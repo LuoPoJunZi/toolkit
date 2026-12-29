@@ -11,8 +11,8 @@ source "$LUOPO_WORKSPACE_DIR/registry.sh"
 source "$LUOPO_WORKSPACE_DIR/actions.sh"
 
 luopo_workspace_render_banner() {
-  echo "说明: 后台工作区可长期运行任务，断开 SSH 后任务仍会继续。"
-  echo "提示: 进入工作区后按 Ctrl+b，再按 d，可退出工作区。"
+  echo "说明: 后台工作区断开 SSH 仍持续运行。"
+  echo "提示: 按 Ctrl+b 再按 d 退出工作区。"
   echo
   ui_category_header "当前工作区" "${gl_kjlan:-}"
   luopo_workspace_list_sessions

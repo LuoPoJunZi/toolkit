@@ -22,9 +22,9 @@ add_sshkey() {
 
   luopo_system_tools_ip_address
   echo -e "私钥信息已生成，务必复制保存，可保存成 ${gl_huang:-}${ipv4_address:-server}_ssh.key${gl_bai:-} 文件，用于后续 SSH 登录"
-  echo "--------------------------------"
+  echo "----------------------------------------"
   cat "$HOME/.ssh/sshkey"
-  echo "--------------------------------"
+  echo "----------------------------------------"
 
   sshkey_on
 }

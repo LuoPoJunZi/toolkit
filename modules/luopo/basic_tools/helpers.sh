@@ -20,22 +20,24 @@ luopo_basic_tools_detect_package_manager() {
 }
 
 luopo_basic_tools_print_status_table() {
-  local left right i
+  local left right left_state right_state i
 
   for ((i = 0; i < ${#LUOPO_BASIC_TOOLS[@]}; i += 2)); do
     if command -v "${LUOPO_BASIC_TOOLS[i]}" >/dev/null 2>&1; then
-      printf -v left '已安装 %-12s' "${LUOPO_BASIC_TOOLS[i]}"
+      left_state="已安装"
     else
-      printf -v left '未安装 %-12s' "${LUOPO_BASIC_TOOLS[i]}"
+      left_state="未安装"
     fi
+    printf -v left '%s %-11s' "$left_state" "${LUOPO_BASIC_TOOLS[i]}"
 
     if [[ -n "${LUOPO_BASIC_TOOLS[i + 1]:-}" ]]; then
       if command -v "${LUOPO_BASIC_TOOLS[i + 1]}" >/dev/null 2>&1; then
-        printf -v right '已安装 %-12s' "${LUOPO_BASIC_TOOLS[i + 1]}"
+        right_state="已安装"
       else
-        printf -v right '未安装 %-12s' "${LUOPO_BASIC_TOOLS[i + 1]}"
+        right_state="未安装"
       fi
-      printf '%-32s %s\n' "$left" "$right"
+      printf -v right '%s %s' "$right_state" "${LUOPO_BASIC_TOOLS[i + 1]}"
+      printf '%s  %s\n' "$left" "$right"
     else
       printf '%s\n' "$left"
     fi

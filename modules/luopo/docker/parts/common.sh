@@ -69,7 +69,8 @@ luopo_docker_print_overview() {
   local info state c i n v
   info="$(luopo_docker_counts)"
   IFS='|' read -r state c i n v <<<"$info"
-  echo "环境${state}  容器: ${c}  镜像: ${i}  网络: ${n}  卷: ${v}"
+  echo "状态: ${state}"
+  echo "容器: ${c}  镜像: ${i}  网络: ${n}  卷: ${v}"
 }
 
 docker_check_ready() {

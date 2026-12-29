@@ -71,9 +71,9 @@ luopo_docker_switch_mirror() {
   ui_frame_line
   echo "更换 Docker 镜像源"
   ui_frame_line
-  menu_item "1" "DaoCloud (https://docker.m.daocloud.io)"
-  menu_item "2" "1Panel (https://docker.1panel.live)"
-  menu_item "3" "腾讯云内网 (https://mirror.ccs.tencentyun.com)"
+  menu_item "1" "DaoCloud (docker.m.daocloud.io)"
+  menu_item "2" "1Panel (docker.1panel.live)"
+  menu_item "3" "腾讯云内网镜像源"
   menu_item "4" "自定义镜像源"
   menu_item "5" "清空镜像源"
   ui_sep_line "${gl_kjlan:-}"
@@ -420,7 +420,7 @@ luopo_docker_ssh_migrate() {
   fi
 
   echo "认证方式:"
-  menu_item "1" "SSH 密钥认证（默认密钥或指定私钥路径）"
+  menu_item "1" "SSH 密钥认证 (默认/指定私钥)"
   menu_item "2" "密码认证（需要 sshpass）"
   menu_item "0" "取消返回"
   if ! read -r -p "请选择: " auth_choice || [[ "$auth_choice" == "0" ]]; then
@@ -539,10 +539,10 @@ backup_migrate_restore_menu() {
     ui_frame_line
     echo "备份/迁移/还原Docker环境"
     ui_frame_line
-    menu_item "1" "备份Docker元数据(容器/镜像/网络/卷/配置)"
+    menu_item "1" "备份Docker元数据 (容器/镜像/配置)"
     menu_item "2" "导出全部镜像为tar"
     menu_item "3" "从tar导入镜像"
-    menu_item "4" "备份Docker数据目录(/var/lib/docker)"
+    menu_item "4" "备份Docker数据目录"
     menu_item "5" "还原Docker数据目录"
     menu_item "6" "SSH远程迁移应用容器与数据"
     ui_sep_line "${gl_kjlan:-}"

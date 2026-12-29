@@ -61,7 +61,7 @@ luopo_app_marketplace_native_show_access() {
   local container_name="$1"
   local app_port="$2"
 
-  echo "------------------------"
+  echo "----------------------------------------"
   echo "访问地址:"
   luopo_app_marketplace_ip_address
 

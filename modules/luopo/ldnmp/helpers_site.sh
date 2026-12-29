@@ -308,7 +308,7 @@ ldnmp_web_on() {
   clear
   echo "您的 $webname 搭建好了！"
   echo "https://$yuming"
-  echo "------------------------"
+  echo "----------------------------------------"
   echo "$webname 安装信息如下: "
 }
 
