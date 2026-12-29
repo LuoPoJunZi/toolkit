@@ -1,5 +1,11 @@
 # Changelog
 
+## 26.12.29
+
+### 主要变化
+- style(ui): compact menu labels, status banners, and separators to 40 columns (c51f76a)
+- fix: resolve shellcheck info warnings and shfmt formatting (9315fd5)
+
 ## 26.12.28
 
 ### 主要变化
