@@ -106,7 +106,7 @@ ui_sep_line() {
 ui_category_header() {
   local title="$1"
   local color="${2:-}"
-  printf '%b[ %s ]%b\n' "$color" "$title" "${gl_bai:-}"
+  printf '%b---- %s ----%b\n' "$color" "$title" "${gl_bai:-}"
 }
 
 ui_confirm_yn() {
@@ -143,7 +143,7 @@ render_grouped_menu_rows() {
         printf '%b----------------------------------------%b\n' "$color" "${gl_bai:-}"
         ;;
       '##|'*)
-        printf '%b[ %s ]%b\n' "$color" "${row#*|}" "${gl_bai:-}"
+        ui_category_header "${row#*|}" "$color"
         ;;
       *)
         IFS='|' read -r number label _ <<<"$row"

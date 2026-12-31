@@ -766,7 +766,7 @@ main() {
   assert_contains_regex "$LUOPO_APP_MARKET_REGISTRY_FILE" '^LUOPO_APP_MARKETPLACE_LAYOUT=\(' "missing LuoPo app market layout registry"
   assert_contains_fixed "$LUOPO_APP_MARKET_REGISTRY_FILE" '"##|面板与运维管理"' "app market should render category headings"
   assert_contains_fixed "$LUOPO_APP_MARKET_MENU_FILE" 'if [[ "$row" == "##|"* ]]; then' "app market menu should support category headings"
-  assert_contains_fixed "$LUOPO_APP_MARKET_MENU_FILE" 'echo -e "${gl_kjlan}[ ${title} ]${gl_bai}"' "app market category headings should use bracket style"
+  assert_contains_fixed "$LUOPO_APP_MARKET_MENU_FILE" 'ui_category_header "$title" "${gl_kjlan:-}"' "app market category headings should use dash style"
   assert_contains_fixed "$LUOPO_APP_MARKET_MENU_FILE" 'echo "========================================"' "app market menu should use unified title separators"
   assert_contains_regex "$LUOPO_APP_MARKET_ACTIONS_FILE" '^luopo_app_marketplace_dispatch_choice\(\) \{' "missing LuoPo app market dispatch action"
   assert_contains_regex "$LUOPO_APP_MARKET_ACTIONS_FILE" '^luopo_app_marketplace_backup_all\(\) \{' "missing native app market backup action"

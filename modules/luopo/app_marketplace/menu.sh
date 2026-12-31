@@ -25,7 +25,7 @@ luopo_render_app_marketplace_menu() {
     fi
     if [[ "$row" == "##|"* ]]; then
       IFS='|' read -r _ title <<<"$row"
-      echo -e "${gl_kjlan}[ ${title} ]${gl_bai}"
+      ui_category_header "$title" "${gl_kjlan:-}"
       continue
     fi
 

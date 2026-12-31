@@ -7,7 +7,7 @@ luopo_sysinfo_sep() {
 
 luopo_sysinfo_head() {
   local title="$1"
-  printf '%b[ %s ]%b\n' "${gl_kjlan:-}" "$title" "${gl_bai:-}"
+  printf '%b---- %s ----%b\n' "${gl_kjlan:-}" "$title" "${gl_bai:-}"
 }
 
 luopo_sysinfo_row() {

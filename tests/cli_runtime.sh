@@ -21,13 +21,13 @@ test_cli_modes() (
   [[ "$output" == "LuoPo VPS Toolkit v${version}" ]] || fail "unexpected --version output: $output"
 
   help_out="$(bash "$ROOT_DIR/toolkit.sh" help)" || fail "toolkit.sh help failed"
-  [[ "$help_out" == *"[ 基础与系统 ]"* && "$help_out" == *"z install"* && "$help_out" == *"z app"* ]] || fail "help output missing expected sections"
+  [[ "$help_out" == *"---- 基础与系统 ----"* && "$help_out" == *"z install"* && "$help_out" == *"z app"* ]] || fail "help output missing expected sections"
 
   output="$(bash "$ROOT_DIR/toolkit.sh" --lang en version)" || fail "--lang en version failed"
   [[ "$output" == "LuoPo VPS Toolkit v${version}" ]] || fail "unexpected --lang en version output: $output"
 
   output="$(bash "$ROOT_DIR/toolkit.sh" en help)" || fail "en help failed"
-  [[ "$output" == *"[ 基础与系统 ]"* ]] || fail "en help output missing expected header"
+  [[ "$output" == *"---- 基础与系统 ----"* ]] || fail "en help output missing expected header"
 
   k_out="$(
     # shellcheck disable=SC1091
@@ -318,10 +318,10 @@ test_system_info_module() (
   LUOPO_SYSINFO_SKIP_NETWORK=1
   LUOPO_SYSINFO_SAMPLE_DELAY=0
   out_zh="$(LANG_CHOICE=zh show_system_info)" || fail "show_system_info zh failed"
-  [[ "$out_zh" == *"========================================"* && "$out_zh" == *"[ 系统信息 ]"* && "$out_zh" == *"Neoverse-N1"* ]] || fail "unexpected zh system_info output"
+  [[ "$out_zh" == *"========================================"* && "$out_zh" == *"---- 系统信息 ----"* && "$out_zh" == *"Neoverse-N1"* ]] || fail "unexpected zh system_info output"
 
   out_en="$(LANG_CHOICE=en show_system_info)" || fail "show_system_info en failed"
-  [[ "$out_en" == *"========================================"* && "$out_en" == *"[ System Info ]"* && "$out_en" == *"[ Hardware & Resources ]"* ]] || fail "unexpected en system_info output"
+  [[ "$out_en" == *"========================================"* && "$out_en" == *"---- System Info ----"* && "$out_en" == *"---- Hardware & Resources ----"* ]] || fail "unexpected en system_info output"
 )
 
 test_cli_modes

@@ -141,7 +141,7 @@ test_ui_standalone_colors() (
   source "$ROOT_DIR/core/ui.sh"
   [[ -z "$gl_lv" && -z "$gl_hong" && -z "$gl_huang" && -z "$gl_hui" && -z "$gl_bai" && -z "$gl_kjlan" ]] || fail "colors must be empty under NO_COLOR=1"
   output="$(render_grouped_menu_rows "$gl_kjlan" '##|测试分类' '1|示例项|noop' '---')" || fail "render_grouped_menu_rows failed standalone"
-  [[ "$output" == *"[ 测试分类 ]"* && "$output" == *"1.   示例项"* ]] || fail "unexpected grouped menu output: $output"
+  [[ "$output" == *"---- 测试分类 ----"* && "$output" == *"1.   示例项"* ]] || fail "unexpected grouped menu output: $output"
 )
 
 # Package manager test doubles are invoked dynamically by core/pkg.sh.

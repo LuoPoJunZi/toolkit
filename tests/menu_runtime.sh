@@ -275,7 +275,7 @@ test_grouped_menus() (
     for row in "${items[@]}"; do
       case "$row" in
         ---) rows+=('----------------------------------------') ;;
-        '##|'*) rows+=("[ ${row#*|} ]") ;;
+        '##|'*) rows+=("---- ${row#*|} ----") ;;
         *)
           IFS='|' read -r number label handler _ <<<"$row"
           declare -F "$handler" >/dev/null || fail "$kind option $number has no handler: $handler"
@@ -319,7 +319,7 @@ test_bbr_docker_and_phase3_behaviors() (
   LUOPO_BBR_FORCE_MENU=1
   frame_count=0
   output="$(luopo_bbr_management_menu </dev/null)" || fail "bbr menu did not return on EOF"
-  [[ "$output" == *"当前TCP阻塞算法:"* && "$output" == *"[ BBRv3 管理 ]"* ]] || fail "bbr menu render mismatch"
+  [[ "$output" == *"当前TCP阻塞算法:"* && "$output" == *"---- BBRv3 管理 ----"* ]] || fail "bbr menu render mismatch"
   frame_count=0
   output="$(luopo_bbr_management_menu <<<0)" || fail "bbr menu did not return on 0"
   [[ "$output" != *PAUSE* ]] || fail "bbr menu paused on 0"
