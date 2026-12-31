@@ -14,6 +14,17 @@
 
 ## Progress Timeline
 
+### 2026-12-31 - Runtime Reliability and Performance Review
+Completed:
+- Hardened shared app uninstall drivers so container/image/Compose cleanup must succeed before application data is removed; added a second confirmation in shared app menus and preserved FRP's shared configuration directory.
+- Cached app access IP lookups per menu render, removed the repeated global `jq` installation from generic Docker app preparation, and added a lock around concurrent `appno.txt` state rewrites.
+- Made unknown CLI application numbers return a non-zero status, kept known slug compatibility without loading all native modules for unknown slugs, and propagated `opencode` installer failures.
+- Standardized the file-manager function's EOF and return paths and added regression coverage for cancellation, Docker cleanup failures, CLI errors, and remote installer failures.
+
+Validation:
+- Windows preflight passed `git diff --check`, Bash syntax checks, version synchronization, core/CLI/menu/app-market/LDNMP runtime tests, and menu smoke checks.
+- Strict ShellCheck and shfmt checks passed for all tracked Bash files.
+
 ### 2026-08-21 - Retired Hidden Modules
 Completed:
 - Removed the retired `oracle_cloud` and `cluster_control` entry files and native module trees.

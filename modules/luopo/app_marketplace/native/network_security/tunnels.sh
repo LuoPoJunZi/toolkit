@@ -57,17 +57,10 @@ luopo_app_marketplace_frps_update() {
 luopo_app_marketplace_frps_uninstall() {
   local frp_dir
   frp_dir="$(luopo_app_marketplace_frp_dir)"
-  if command -v docker >/dev/null 2>&1; then
-    if ! docker info >/dev/null 2>&1; then
-      echo "Docker 服务不可用，已取消卸载以保护现有配置。" >&2
-      return 1
-    fi
-    docker rm -f frps >/dev/null 2>&1 || true
-    docker rmi -f snowdreamtech/frps:latest >/dev/null 2>&1 || true
-  fi
-  rm -f -- "${frp_dir}/frps.toml"
+  luopo_app_driver_container_uninstall "frps" "-" \
+    "snowdreamtech/frps:latest" || return 1
+  rm -f -- "${frp_dir}/frps.toml" || return 1
   rmdir "$frp_dir" 2>/dev/null || true
-  echo "应用已卸载"
 }
 
 luopo_app_marketplace_frps_menu() {
@@ -453,17 +446,10 @@ luopo_app_marketplace_frpc_update() {
 luopo_app_marketplace_frpc_uninstall() {
   local frp_dir
   frp_dir="$(luopo_app_marketplace_frp_dir)"
-  if command -v docker >/dev/null 2>&1; then
-    if ! docker info >/dev/null 2>&1; then
-      echo "Docker 服务不可用，已取消卸载以保护现有配置。" >&2
-      return 1
-    fi
-    docker rm -f frpc >/dev/null 2>&1 || true
-    docker rmi -f snowdreamtech/frpc:latest >/dev/null 2>&1 || true
-  fi
-  rm -f -- "${frp_dir}/frpc.toml"
+  luopo_app_driver_container_uninstall "frpc" "-" \
+    "snowdreamtech/frpc:latest" || return 1
+  rm -f -- "${frp_dir}/frpc.toml" || return 1
   rmdir "$frp_dir" 2>/dev/null || true
-  echo "应用已卸载"
 }
 
 luopo_app_marketplace_frpc_menu() {

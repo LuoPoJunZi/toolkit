@@ -280,17 +280,17 @@ luopo_system_tools_file_menu() {
       ui_sep_line "${gl_kjlan:-}"
       printf '%b%-4s %b%s%b\n' "${gl_kjlan:-}" "0." "${gl_bai:-}" "返回上一级选单" "${gl_bai:-}"
       ui_frame_line
-      read -r -p "请输入你的选择: " choice || exit 0
+      read -r -p "请输入你的选择: " choice || return 0
 
       case "$choice" in
         1)
-          read -r -p "请输入目录名: " dirname || exit 0
+          read -r -p "请输入目录名: " dirname || return 0
           if ! cd "$dirname" 2>/dev/null; then
             echo "无法进入目录"
           fi
           ;;
         2)
-          read -r -p "请输入要创建的目录名: " dirname || exit 0
+          read -r -p "请输入要创建的目录名: " dirname || return 0
           if [[ -n "$dirname" ]] && mkdir -p -- "$dirname"; then
             echo "目录已创建"
           else
@@ -298,8 +298,8 @@ luopo_system_tools_file_menu() {
           fi
           ;;
         3)
-          read -r -p "请输入目录名: " dirname || exit 0
-          read -r -p "请输入权限 (如 755): " perm || exit 0
+          read -r -p "请输入目录名: " dirname || return 0
+          read -r -p "请输入权限 (如 755): " perm || return 0
           if [[ -d "$dirname" && "$perm" =~ ^[0-7]{3,4}$ ]] && chmod "$perm" -- "$dirname"; then
             echo "权限已修改"
           else
@@ -307,8 +307,8 @@ luopo_system_tools_file_menu() {
           fi
           ;;
         4)
-          read -r -p "请输入当前目录名: " current_name || exit 0
-          read -r -p "请输入新目录名: " new_name || exit 0
+          read -r -p "请输入当前目录名: " current_name || return 0
+          read -r -p "请输入新目录名: " new_name || return 0
           if [[ -d "$current_name" && -n "$new_name" ]] && mv -- "$current_name" "$new_name"; then
             echo "目录已重命名"
           else
@@ -316,7 +316,7 @@ luopo_system_tools_file_menu() {
           fi
           ;;
         5)
-          read -r -p "请输入要删除的目录名: " dirname || exit 0
+          read -r -p "请输入要删除的目录名: " dirname || return 0
           if [[ -z "$dirname" || ! -d "$dirname" ]]; then
             echo "目录不存在。"
           elif ui_confirm_yn "确认删除目录 ${dirname} ?"; then
@@ -330,7 +330,7 @@ luopo_system_tools_file_menu() {
           cd .. || true
           ;;
         11)
-          read -r -p "请输入要创建的文件名: " filename || exit 0
+          read -r -p "请输入要创建的文件名: " filename || return 0
           if [[ -n "$filename" ]] && touch -- "$filename"; then
             echo "文件已创建"
           else
@@ -338,7 +338,7 @@ luopo_system_tools_file_menu() {
           fi
           ;;
         12)
-          read -r -p "请输入要编辑的文件名: " filename || exit 0
+          read -r -p "请输入要编辑的文件名: " filename || return 0
           if [[ -n "$filename" ]]; then
             install nano
             nano "$filename"
@@ -347,8 +347,8 @@ luopo_system_tools_file_menu() {
           fi
           ;;
         13)
-          read -r -p "请输入文件名: " filename || exit 0
-          read -r -p "请输入权限 (如 644): " perm || exit 0
+          read -r -p "请输入文件名: " filename || return 0
+          read -r -p "请输入权限 (如 644): " perm || return 0
           if [[ -f "$filename" && "$perm" =~ ^[0-7]{3,4}$ ]] && chmod "$perm" -- "$filename"; then
             echo "权限已修改"
           else
@@ -356,8 +356,8 @@ luopo_system_tools_file_menu() {
           fi
           ;;
         14)
-          read -r -p "请输入当前文件名: " current_name || exit 0
-          read -r -p "请输入新文件名: " new_name || exit 0
+          read -r -p "请输入当前文件名: " current_name || return 0
+          read -r -p "请输入新文件名: " new_name || return 0
           if [[ -f "$current_name" && -n "$new_name" ]] && mv -- "$current_name" "$new_name"; then
             echo "文件已重命名"
           else
@@ -365,7 +365,7 @@ luopo_system_tools_file_menu() {
           fi
           ;;
         15)
-          read -r -p "请输入要删除的文件名: " filename || exit 0
+          read -r -p "请输入要删除的文件名: " filename || return 0
           if [[ -z "$filename" || ! -f "$filename" ]]; then
             echo "文件不存在。"
           elif ui_confirm_yn "确认删除文件 ${filename} ?"; then
@@ -376,7 +376,7 @@ luopo_system_tools_file_menu() {
           fi
           ;;
         21)
-          read -r -p "请输入要压缩的文件/目录名: " name || exit 0
+          read -r -p "请输入要压缩的文件/目录名: " name || return 0
           if [[ -e "$name" ]]; then
             install tar
             if tar -czf "${name}.tar.gz" "$name"; then
@@ -389,7 +389,7 @@ luopo_system_tools_file_menu() {
           fi
           ;;
         22)
-          read -r -p "请输入要解压的文件名 (.tar.gz): " filename || exit 0
+          read -r -p "请输入要解压的文件名 (.tar.gz): " filename || return 0
           if [[ -f "$filename" ]]; then
             install tar
             if tar -tzf "$filename" >/dev/null 2>&1 && tar -xzf "$filename"; then
@@ -402,8 +402,8 @@ luopo_system_tools_file_menu() {
           fi
           ;;
         23)
-          read -r -p "请输入源路径: " src_path || exit 0
-          read -r -p "请输入目标路径: " dest_path || exit 0
+          read -r -p "请输入源路径: " src_path || return 0
+          read -r -p "请输入目标路径: " dest_path || return 0
           if [[ -e "$src_path" && -n "$dest_path" ]] && mv -- "$src_path" "$dest_path"; then
             echo "已移动到 $dest_path"
           else
@@ -411,8 +411,8 @@ luopo_system_tools_file_menu() {
           fi
           ;;
         24)
-          read -r -p "请输入源路径: " src_path || exit 0
-          read -r -p "请输入目标路径: " dest_path || exit 0
+          read -r -p "请输入源路径: " src_path || return 0
+          read -r -p "请输入目标路径: " dest_path || return 0
           if [[ -e "$src_path" && -n "$dest_path" ]] && cp -r -- "$src_path" "$dest_path"; then
             echo "已复制到 $dest_path"
           else
@@ -420,15 +420,15 @@ luopo_system_tools_file_menu() {
           fi
           ;;
         25)
-          read -r -p "请输入要传送的文件路径: " file_to_transfer || exit 0
+          read -r -p "请输入要传送的文件路径: " file_to_transfer || return 0
           if [[ ! -f "$file_to_transfer" ]]; then
             echo "错误: 文件不存在。"
             break_end
             continue
           fi
-          read -r -p "请输入远端服务器IP: " remote_ip || exit 0
-          read -r -p "请输入远端服务器用户名 [默认root]: " remote_user || exit 0
-          read -r -p "请输入登录端口 [默认22]: " remote_port || exit 0
+          read -r -p "请输入远端服务器IP: " remote_ip || return 0
+          read -r -p "请输入远端服务器用户名 [默认root]: " remote_user || return 0
+          read -r -p "请输入登录端口 [默认22]: " remote_port || return 0
           remote_user="${remote_user:-root}"
           remote_port="${remote_port:-22}"
           if [[ -z "$remote_ip" ]]; then
@@ -436,7 +436,7 @@ luopo_system_tools_file_menu() {
             break_end
             continue
           fi
-          read -r -s -p "请输入远端服务器密码（留空则使用 SSH Key）: " remote_password || exit 0
+          read -r -s -p "请输入远端服务器密码（留空则使用 SSH Key）: " remote_password || return 0
           echo
           ssh-keygen -f "$HOME/.ssh/known_hosts" -R "$remote_ip" >/dev/null 2>&1 || true
           if [[ -n "$remote_password" ]]; then
@@ -447,7 +447,7 @@ luopo_system_tools_file_menu() {
           fi
           echo "传输命令已执行，请检查上方输出确认结果。"
           ;;
-        0) exit 0 ;;
+        0) return 0 ;;
         *)
           luopo_system_tools_invalid_choice
           continue

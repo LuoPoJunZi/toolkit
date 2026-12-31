@@ -24,6 +24,9 @@ luopo_app_marketplace_native_add_app_id() {
   state_dir="$(dirname "$state_file")"
   LUOPO_APP_MARKETPLACE_RENDER_CACHE_READY=0
   mkdir -p "$state_dir" || return 1
+  if declare -F luopo_app_marketplace_state_lock_open >/dev/null; then
+    luopo_app_marketplace_state_lock_open || return 1
+  fi
   if declare -F luopo_app_marketplace_safe_legacy_id >/dev/null; then
     legacy_app_id="$(luopo_app_marketplace_safe_legacy_id "$app_id")"
   fi
@@ -31,13 +34,16 @@ luopo_app_marketplace_native_add_app_id() {
   if [[ -f "$state_file" ]]; then
     if ! awk -v cur="$app_id" -v leg="$legacy_app_id" '$0 != cur && (leg == "" || $0 != leg)' "$state_file" >"$tmp_file"; then
       rm -f -- "$tmp_file"
+      declare -F luopo_app_marketplace_state_lock_close >/dev/null && luopo_app_marketplace_state_lock_close
       return 1
     fi
   fi
   if ! printf '%s\n' "$app_id" >>"$tmp_file" || ! mv -f -- "$tmp_file" "$state_file"; then
     rm -f -- "$tmp_file"
+    declare -F luopo_app_marketplace_state_lock_close >/dev/null && luopo_app_marketplace_state_lock_close
     return 1
   fi
+  declare -F luopo_app_marketplace_state_lock_close >/dev/null && luopo_app_marketplace_state_lock_close
 }
 
 luopo_app_marketplace_native_remove_app_id() {
@@ -46,6 +52,9 @@ luopo_app_marketplace_native_remove_app_id() {
   state_file="$LUOPO_APP_MARKETPLACE_STATE_FILE"
   LUOPO_APP_MARKETPLACE_RENDER_CACHE_READY=0
   [[ -f "$state_file" ]] || return 0
+  if declare -F luopo_app_marketplace_state_lock_open >/dev/null; then
+    luopo_app_marketplace_state_lock_open || return 1
+  fi
   if declare -F luopo_app_marketplace_safe_legacy_id >/dev/null; then
     legacy_app_id="$(luopo_app_marketplace_safe_legacy_id "$app_id")"
   fi
@@ -53,8 +62,10 @@ luopo_app_marketplace_native_remove_app_id() {
   if ! awk -v cur="$app_id" -v leg="$legacy_app_id" '$0 != cur && (leg == "" || $0 != leg)' "$state_file" >"$tmp_file" \
     || ! mv -f -- "$tmp_file" "$state_file"; then
     rm -f -- "$tmp_file"
+    declare -F luopo_app_marketplace_state_lock_close >/dev/null && luopo_app_marketplace_state_lock_close
     return 1
   fi
+  declare -F luopo_app_marketplace_state_lock_close >/dev/null && luopo_app_marketplace_state_lock_close
 }
 
 luopo_app_marketplace_native_show_access() {
@@ -63,7 +74,7 @@ luopo_app_marketplace_native_show_access() {
 
   echo "----------------------------------------"
   echo "访问地址:"
-  luopo_app_marketplace_ip_address
+  luopo_app_marketplace_cached_ip_address
 
   if [[ -n "${ipv4_address:-}" ]]; then
     echo "http://${ipv4_address}:${app_port}"
@@ -83,10 +94,6 @@ luopo_app_marketplace_native_show_access() {
 }
 
 luopo_app_marketplace_native_install_docker_runtime() {
-  if ! install jq; then
-    echo "应用依赖安装失败，已停止操作。"
-    return 1
-  fi
   if ! install_docker; then
     echo "Docker 安装失败，已停止操作。"
     return 1
@@ -211,6 +218,7 @@ luopo_app_marketplace_native_docker_app_menu() {
 
   luopo_app_marketplace_bootstrap || return 1
   while true; do
+    LUOPO_APP_MARKETPLACE_ACCESS_CACHE_READY=0
     clear
     state="$(luopo_app_marketplace_native_app_state "$container_name")"
     ui_frame_line
@@ -298,11 +306,19 @@ luopo_app_marketplace_native_docker_app_menu() {
         send_stats "更新${app_name}"
         ;;
       3)
+        if ! ui_confirm_yn "确认卸载 ${app_name} 并删除其应用数据？"; then
+          echo "已取消"
+          break_end
+          continue
+        fi
+        LUOPO_APP_MARKETPLACE_UNINSTALL_CONFIRMED=1
         if ! "$uninstall_fn"; then
+          LUOPO_APP_MARKETPLACE_UNINSTALL_CONFIRMED=0
           echo "${app_name} 卸载失败，保留安装记录。"
           break_end
           continue
         fi
+        LUOPO_APP_MARKETPLACE_UNINSTALL_CONFIRMED=0
         if ! rm -f "$(luopo_app_marketplace_native_app_port_file "$container_name")" || ! luopo_app_marketplace_native_remove_app_id "$app_id"; then
           echo "${app_name} 卸载状态清理失败，请检查目录权限。"
           break_end
@@ -357,6 +373,7 @@ luopo_app_marketplace_native_container_action_menu() {
 
   luopo_app_marketplace_bootstrap || return 1
   while true; do
+    LUOPO_APP_MARKETPLACE_ACCESS_CACHE_READY=0
     clear
     state="$(luopo_app_marketplace_native_app_state "$container_name")"
     ui_frame_line
@@ -414,11 +431,19 @@ luopo_app_marketplace_native_container_action_menu() {
         fi
         ;;
       3)
+        if ! ui_confirm_yn "确认卸载 ${app_name} 并删除其应用数据？"; then
+          echo "已取消"
+          break_end
+          continue
+        fi
+        LUOPO_APP_MARKETPLACE_UNINSTALL_CONFIRMED=1
         if ! "$uninstall_fn"; then
+          LUOPO_APP_MARKETPLACE_UNINSTALL_CONFIRMED=0
           echo "${app_name} 卸载失败，保留安装记录。"
           break_end
           continue
         fi
+        LUOPO_APP_MARKETPLACE_UNINSTALL_CONFIRMED=0
         if ! luopo_app_marketplace_native_remove_app_id "$app_id"; then
           echo "${app_name} 卸载状态清理失败，请检查目录权限。"
           break_end

@@ -59,8 +59,14 @@ luopo_cli_run_app() {
 
   target="$1"
   if [[ "$target" =~ ^[0-9]+$ ]]; then
-    luopo_app_marketplace_dispatch_choice "$target" || true
-    return 0
+    if declare -p LUOPO_APP_MARKETPLACE_ROUTES >/dev/null 2>&1 \
+      && [[ "$target" != "91" && "$target" != "92" &&
+        -z "${LUOPO_APP_MARKETPLACE_ROUTES[$target]:-}" ]]; then
+      printf '未知的应用编号: %s (运行 z app 查看完整列表)\n' "$target" >&2
+      return 2
+    fi
+    luopo_app_marketplace_dispatch_choice "$target"
+    return $?
   fi
 
   slug="${target,,}"
@@ -84,12 +90,15 @@ luopo_cli_run_app() {
         return $?
       fi
     done
-  fi
-
-  luopo_app_marketplace_load_native_apps || return 1
-  if declare -F "$handler" >/dev/null; then
-    "$handler"
-    return $?
+  else
+    # Keep isolated/legacy callers working when the registry has not been loaded yet.
+    # The normal menu path always loads the registry first, so unknown slugs avoid
+    # loading every native application module.
+    luopo_app_marketplace_load_native_apps || return 1
+    if declare -F "$handler" >/dev/null; then
+      "$handler"
+      return $?
+    fi
   fi
 
   printf '未知的应用标识: %s (运行 z app 查看完整列表)\n' "$target" >&2

@@ -111,7 +111,6 @@ test_runtime_failure() (
   temporary="$(mktemp -d)"
   trap 'rm -rf -- "$temporary"' EXIT
   LUOPO_APP_MARKETPLACE_STATE_FILE="$temporary/appno.txt"
-  install() { [[ "$dependency_stage" != packages ]]; }
   install_docker() {
     printf 'docker-runtime\n' >>"$temporary/calls"
     [[ "$dependency_stage" != docker ]]
@@ -120,15 +119,12 @@ test_runtime_failure() (
     printf 'daemon\n' >>"$temporary/calls"
     [[ "$dependency_stage" != daemon ]]
   }
-  for dependency_stage in packages docker daemon; do
+  for dependency_stage in docker daemon; do
     : >"$temporary/calls"
     if output="$(luopo_app_marketplace_native_install_docker_runtime 2>&1)"; then
       fail "runtime preparation hid failure: $dependency_stage"
     fi
     [[ -n "$output" ]] || fail "runtime failure lacked diagnostics: $dependency_stage"
-    if [[ "$dependency_stage" == packages && -s "$temporary/calls" ]]; then
-      fail "Docker installation continued after dependency failure"
-    fi
     if [[ "$dependency_stage" == docker ]] && grep -qxF daemon "$temporary/calls"; then
       fail "daemon probe continued after Docker installation failure"
     fi
@@ -167,6 +163,10 @@ test_application_actions() (
   }
   break_end() { :; }
   send_stats() { :; }
+  ui_confirm_yn() {
+    record confirm
+    return 0
+  }
   luopo_app_marketplace_bootstrap() { :; }
   luopo_app_marketplace_native_app_state() { printf '未安装\n'; }
   luopo_app_marketplace_native_prompt_port() {
@@ -249,6 +249,93 @@ test_application_actions() (
   : >"$temporary/calls"
   output="$(run_menu <<<$'1\n0')" || fail "port cancellation did not return to the menu"
   [[ "$(<"$temporary/calls")" == prompt ]] || fail "port cancellation changed runtime or state"
+)
+
+# Destructive application actions must stop before invoking the uninstall callback when cancelled.
+# shellcheck disable=SC2329
+test_uninstall_confirmation() (
+  local temporary called=0 output
+  temporary="$(mktemp -d)"
+  trap 'rm -rf -- "$temporary"' EXIT
+  clear() { :; }
+  break_end() { :; }
+  luopo_app_marketplace_bootstrap() { :; }
+  luopo_app_marketplace_native_app_state() { printf '已安装\n'; }
+  luopo_app_marketplace_native_app_port_file() { printf '%s/port\n' "$temporary"; }
+  luopo_app_marketplace_native_remove_app_id() { return 0; }
+  ui_confirm_yn() { return 1; }
+  cancelled_uninstall() {
+    called=1
+    : >"$temporary/called"
+    return 0
+  }
+
+  output="$temporary/output"
+  luopo_app_marketplace_native_container_action_menu \
+    6 Demo demo description url : : cancelled_uninstall \
+    >"$output" <<<$'3\n0' || fail "cancelled uninstall menu failed"
+  [[ "$called" == 0 && ! -e "$temporary/called" ]] || fail "cancelled uninstall invoked its callback"
+  output="$(<"$output")"
+  [[ "$output" == *'已取消'* ]] || fail "cancelled uninstall was not explained"
+)
+
+# Container and Compose uninstall drivers must preserve data when Docker cleanup fails.
+# shellcheck disable=SC2329
+test_uninstall_driver_failure_safety() (
+  local temporary data_dir compose_dir root_dir output
+  temporary="$(mktemp -d)"
+  trap 'rm -rf -- "$temporary"' EXIT
+
+  # shellcheck disable=SC1091
+  source "$ROOT_DIR/modules/luopo/app_marketplace/native_apps.sh"
+  LUOPO_APP_MARKETPLACE_UNINSTALL_CONFIRMED=1
+
+  data_dir="$temporary/container-data"
+  mkdir -p "$data_dir"
+  docker() {
+    case "$*" in
+      info) return 0 ;;
+      'inspect --type container demo') return 0 ;;
+      'rm -f demo') return 1 ;;
+      *) return 0 ;;
+    esac
+  }
+  if output="$(luopo_app_driver_container_uninstall demo "$data_dir" 2>&1)"; then
+    fail "container uninstall reported success after docker rm failed"
+  fi
+  [[ -d "$data_dir" ]] || fail "container uninstall deleted data after docker rm failed"
+  [[ "$output" == *'容器 demo 删除失败'* ]] || fail "container uninstall failure lacked diagnostics"
+
+  data_dir="$temporary/image-data"
+  mkdir -p "$data_dir"
+  docker() {
+    case "$*" in
+      info) return 0 ;;
+      'inspect --type container demo') return 1 ;;
+      'image inspect demo/image') return 0 ;;
+      'rmi -f demo/image') return 1 ;;
+      *) return 0 ;;
+    esac
+  }
+  if luopo_app_driver_container_uninstall demo "$data_dir" demo/image >/dev/null 2>&1; then
+    fail "container uninstall reported success after docker rmi failed"
+  fi
+  [[ -d "$data_dir" ]] || fail "container uninstall deleted data after docker rmi failed"
+
+  compose_dir="$temporary/compose"
+  root_dir="$temporary/compose-root"
+  mkdir -p "$compose_dir" "$root_dir"
+  docker() {
+    case "$*" in
+      info) return 0 ;;
+      'compose -p demo down --rmi all') return 1 ;;
+      *) return 0 ;;
+    esac
+  }
+  if luopo_app_driver_compose_down "$compose_dir" demo "$root_dir" >/dev/null 2>&1; then
+    fail "Compose uninstall reported success after docker compose failed"
+  fi
+  [[ -d "$root_dir" ]] || fail "Compose uninstall deleted data after docker compose failed"
 )
 
 # Exercise real wrappers so placeholder app names cannot become Docker images.
@@ -401,6 +488,7 @@ test_compose_isolation_env_preservation_and_pwd_safety() (
   # shellcheck disable=SC1091
   source "$ROOT_DIR/modules/luopo/app_marketplace/native_apps.sh"
   LUOPO_DOCKER_APP_ROOT="$tmp_dir/apps"
+  LUOPO_APP_MARKETPLACE_UNINSTALL_CONFIRMED=1
 
   install() { return 0; }
   openssl() { printf 'secret-%s\n' "${3:-x}"; }
@@ -588,6 +676,8 @@ test_port_persistence
 test_runtime_failure
 test_container_state
 test_application_actions
+test_uninstall_confirmation
+test_uninstall_driver_failure_safety
 test_compose_wrappers
 test_backup_restore
 test_archive_round_trip

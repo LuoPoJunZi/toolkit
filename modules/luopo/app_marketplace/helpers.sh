@@ -28,6 +28,10 @@ declare -gA LUOPO_APP_MARKETPLACE_LEGACY_IDS=(
 declare -gA LUOPO_APP_MARKETPLACE_LABELS=()
 declare -gA LUOPO_APP_MARKETPLACE_INSTALLED_IDS=()
 LUOPO_APP_MARKETPLACE_RENDER_CACHE_READY=0
+LUOPO_APP_MARKETPLACE_ACCESS_CACHE_READY=0
+LUOPO_APP_MARKETPLACE_ACCESS_IPV4=""
+LUOPO_APP_MARKETPLACE_ACCESS_IPV6=""
+LUOPO_APP_MARKETPLACE_STATE_LOCK_FD=""
 
 luopo_app_marketplace_bootstrap() {
   return 0
@@ -37,11 +41,48 @@ luopo_app_marketplace_ip_address() {
   luopo_ip_address
 }
 
+luopo_app_marketplace_cached_ip_address() {
+  if [[ "$LUOPO_APP_MARKETPLACE_ACCESS_CACHE_READY" != "1" ]]; then
+    luopo_app_marketplace_ip_address
+    LUOPO_APP_MARKETPLACE_ACCESS_IPV4="${ipv4_address:-}"
+    LUOPO_APP_MARKETPLACE_ACCESS_IPV6="${ipv6_address:-}"
+    LUOPO_APP_MARKETPLACE_ACCESS_CACHE_READY=1
+  fi
+  ipv4_address="$LUOPO_APP_MARKETPLACE_ACCESS_IPV4"
+  ipv6_address="$LUOPO_APP_MARKETPLACE_ACCESS_IPV6"
+}
+
+luopo_app_marketplace_state_lock_open() {
+  local lock_file="${LUOPO_APP_MARKETPLACE_STATE_FILE}.lock"
+  exec {LUOPO_APP_MARKETPLACE_STATE_LOCK_FD}>"$lock_file" || return 1
+  if command -v flock >/dev/null 2>&1; then
+    flock -x "$LUOPO_APP_MARKETPLACE_STATE_LOCK_FD" || {
+      eval "exec ${LUOPO_APP_MARKETPLACE_STATE_LOCK_FD}>&-"
+      LUOPO_APP_MARKETPLACE_STATE_LOCK_FD=""
+      return 1
+    }
+  fi
+}
+
+luopo_app_marketplace_state_lock_close() {
+  if [[ -n "$LUOPO_APP_MARKETPLACE_STATE_LOCK_FD" ]]; then
+    if command -v flock >/dev/null 2>&1; then
+      flock -u "$LUOPO_APP_MARKETPLACE_STATE_LOCK_FD" || true
+    fi
+    eval "exec ${LUOPO_APP_MARKETPLACE_STATE_LOCK_FD}>&-"
+    LUOPO_APP_MARKETPLACE_STATE_LOCK_FD=""
+  fi
+}
+
 luopo_app_marketplace_add_yuming() {
   luopo_app_marketplace_ip_address
   echo -e "先将域名解析到本机IP: ${gl_huang}${ipv4_address:-}  ${ipv6_address:-}${gl_bai}"
   read -r -p "请输入你的IP或者解析过的域名（输入0取消）: " yuming || return 1
   [[ -n "${yuming:-}" && "$yuming" != "0" ]] || return 1
+}
+
+luopo_app_marketplace_confirm_uninstall() {
+  ui_confirm_yn "确认卸载 $1 并删除应用数据？"
 }
 
 luopo_app_marketplace_block_container_port() {

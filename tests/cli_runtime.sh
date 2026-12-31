@@ -57,7 +57,7 @@ test_cli_modes() (
 # CLI routing assertions replace root checks and target handlers in an isolated subshell.
 # shellcheck disable=SC2329
 test_cli_dispatch_routing() (
-  local out
+  local out status=0
 
   # shellcheck disable=SC1091
   source "$ROOT_DIR/lang/zh_CN.sh"
@@ -151,6 +151,14 @@ test_cli_dispatch_routing() (
 
   out="$(luopo_dispatch_cli start sshd)" || fail "dispatch start sshd failed"
   [[ "$out" == "SVC=start sshd" ]] || fail "unexpected start sshd route: $out"
+
+  declare -gA LUOPO_APP_MARKETPLACE_ROUTES=([10]='panels|luopo_app_marketplace_portainer_menu')
+  if luopo_dispatch_cli app 999 >/dev/null 2>&1; then
+    fail "unknown app number should return non-zero"
+  else
+    status=$?
+  fi
+  [[ "$status" -eq 2 ]] || fail "unknown app number returned status $status"
 )
 
 test_install_sync_and_legacy_k() (

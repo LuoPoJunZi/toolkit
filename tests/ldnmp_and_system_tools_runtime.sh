@@ -8,6 +8,37 @@ fail() {
   exit 1
 }
 
+# Basic-tool installers must propagate remote script failures to their caller.
+# shellcheck disable=SC2329
+test_opencode_install_failure() (
+  local temporary script_path=""
+  temporary="$(mktemp -d)"
+  trap 'rm -rf -- "$temporary"' EXIT
+
+  # shellcheck disable=SC1091
+  source "$ROOT_DIR/modules/luopo/basic_tools/actions.sh"
+  clear() { :; }
+  send_stats() { :; }
+  luopo_basic_tools_finish() { :; }
+  install() { [[ "$1" == curl ]]; }
+  curl() {
+    while (($# > 0)); do
+      if [[ "$1" == -o ]]; then
+        script_path="$2"
+        printf '#!/usr/bin/env bash\nexit 1\n' >"$script_path"
+        return 0
+      fi
+      shift
+    done
+    return 1
+  }
+
+  if luopo_basic_tools_install_opencode >/dev/null 2>&1; then
+    fail "opencode installer hid the remote script failure"
+  fi
+  [[ -n "$script_path" && ! -e "$script_path" ]] || fail "opencode installer left its temporary script"
+)
+
 # LDNMP guards, domain validation, and repeat confirmation tests run in isolation.
 # shellcheck disable=SC2329
 test_ldnmp_install_guard_and_domain_validation() (
@@ -355,6 +386,7 @@ EOF
   done
 )
 
+test_opencode_install_failure
 test_ldnmp_install_guard_and_domain_validation
 test_ldnmp_proxy_stream_and_restore
 test_bbr_psabi_and_xanmod_guard

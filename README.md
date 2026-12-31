@@ -102,7 +102,7 @@ LuoPo VPS Toolkit v{VERSION} (快捷启动: z)
 - 注册驱动菜单与统一 UI 引擎：`core/menu.sh`、`core/menu_registry.sh`、`core/menu_dispatcher.sh`、`core/ui.sh`（主菜单、二级及三级子菜单统一为 40 字符 `====` 单列分组风格，输入结束安全退出，危险操作统一 `(Y/N)` 确认，`0` 返回无多余暂停）
 - 共享核心服务层：`core/paths.sh`、`core/env.sh`、`core/pkg.sh`、`core/firewall.sh`、`core/ssh_system.sh`、`core/docker_runtime.sh`、`core/diagnose.sh`（优先适配 Ubuntu/Debian，同时兼容 `apt`/`dnf`/`yum`/`apk`/`pacman`/`zypper` 多发行版；内置 SSH 端口防失联保护、`sshd -t` 校验回滚、`DOCKER-USER` 防火墙规则顺序保护与原子 `.tar.gz` 诊断包）
 - 活动功能模块：`modules/luopo/`
-- 声明式应用市场（`modules/luopo/app_marketplace/`）：首屏单次读取本地状态，旧编号防冲突映射与原子 `appno.txt` 写入；通过 `LUOPO_APP_MARKETPLACE_ROUTES` 按分类懒加载（包括 `z app <slug>`、`z frps`、`z frpc`）；容器、Compose 与远端脚本统一复用 `native/drivers.sh` 声明式驱动，支持 Compose `-p` 项目隔离、保留 `.env` 与隔离 `$PWD`、副端口冲突检测、先拉取后重建及多架构 FRP（`snowdreamtech/frps`、`frpc`）穿透规则增删改查
+- 声明式应用市场（`modules/luopo/app_marketplace/`）：首屏单次读取本地状态，旧编号防冲突映射与带锁原子 `appno.txt` 写入；通过 `LUOPO_APP_MARKETPLACE_ROUTES` 按分类懒加载（包括 `z app <slug>`、`z frps`、`z frpc`）；容器、Compose 与远端脚本统一复用 `native/drivers.sh` 声明式驱动，卸载时二次确认并验证 Docker 清理结果后才删除数据，支持 Compose `-p` 项目隔离、保留 `.env` 与隔离 `$PWD`、副端口冲突检测、先拉取后重建及多架构 FRP（`snowdreamtech/frps`、`frpc`）穿透规则增删改查
 - 声明式建站管理（`modules/luopo/ldnmp/`）：PHP 与反代容器站点复用 `sites/recipes.sh` 配方，支持域名路径穿越校验、IP-SAN 自签 HTTPS、Stream 四层代理 `stream {}` 自动引入与 `nginx -t` 回滚、克隆/关联域名、phpMyAdmin、GoAccess、Cloudflare 真实 IP 及备份校验回滚还原
 - 自动化验证套件（`tests/`）：`smoke_menu.sh` 串联 `core_runtime.sh`、`cli_runtime.sh`、`menu_runtime.sh`、`app_marketplace_runtime.sh` 与 `ldnmp_and_system_tools_runtime.sh`
 - 保留但未启用：脚本中心代码 `modules/scripts_hub.sh` 与索引 `integrations/index.json`
@@ -131,7 +131,7 @@ LuoPo VPS Toolkit v{VERSION} (快捷启动: z)
 | 7. WARP管理 | 接入上游 WARP 管理脚本 |
 | 8. 网络测试 | 解锁检测、回程测试、测速脚本、硬件性能与综合测评 |
 | 9. 建站管理 | LDNMP、声明式站点配方、反代/重定向、Stream 四层代理（含 `nginx -t` 回滚）、克隆/关联站点、phpMyAdmin、GoAccess、Cloudflare 真实 IP、全站校验备份恢复 |
-| 10. 应用市场 | 声明式应用驱动、按分类懒加载、Compose `-p` 项目隔离与保留配置更新、多架构 FRP（`frps`/`frpc` 穿透规则管理）、数据备份还原 |
+| 10. 应用市场 | 声明式应用驱动、按分类懒加载、卸载二次确认与失败保护、Compose `-p` 项目隔离与保留配置更新、多架构 FRP（`frps`/`frpc` 穿透规则管理）、数据备份还原 |
 | 11. 后台工作 | Tmux 工作区、常驻 SSH 模式、自定义工作区与命令注入 |
 | 12. 系统工具 | SSH 防失联与密钥/端口管理、防火墙高级管理、时区/主机名/swap/用户/日志/环境变量、原子 `0600` rsync 与 SSH 远程连接、硬盘防误格保护与 `z` 命令帮助 |
 

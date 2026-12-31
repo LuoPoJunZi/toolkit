@@ -103,15 +103,32 @@ luopo_app_driver_container_uninstall() {
   local data_dir="$2"
   shift 2
 
-  if command -v docker >/dev/null 2>&1; then
-    if ! docker info >/dev/null 2>&1; then
-      echo "Docker 服务不可用，已取消卸载以保护现有数据。" >&2
+  if [[ "${LUOPO_APP_MARKETPLACE_UNINSTALL_CONFIRMED:-0}" != "1" ]] \
+    && ! ui_confirm_yn "确认卸载容器 ${container_name} 并删除应用数据？"; then
+    echo "已取消"
+    return 1
+  fi
+
+  if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
+    echo "Docker 服务不可用，已取消卸载以保护现有数据。" >&2
+    return 1
+  fi
+  if docker inspect --type container "$container_name" >/dev/null 2>&1; then
+    if ! docker rm -f "$container_name" >/dev/null 2>&1 \
+      || docker inspect --type container "$container_name" >/dev/null 2>&1; then
+      echo "容器 ${container_name} 删除失败，已保留应用数据。" >&2
       return 1
     fi
-    docker rm -f "$container_name" >/dev/null 2>&1 || true
-    if (($# > 0)); then
-      docker rmi -f "$@" >/dev/null 2>&1 || true
-    fi
+  fi
+  if (($# > 0)); then
+    local image
+    for image in "$@"; do
+      if docker image inspect "$image" >/dev/null 2>&1 \
+        && ! docker rmi -f "$image" >/dev/null 2>&1; then
+        echo "镜像 ${image} 删除失败，已保留应用数据。" >&2
+        return 1
+      fi
+    done
   fi
 
   if [[ -n "$data_dir" && "$data_dir" != "-" ]]; then
@@ -155,17 +172,24 @@ luopo_app_driver_compose_down() {
   local project_name="$2"
   local root_dir="$3"
 
-  if command -v docker >/dev/null 2>&1; then
-    if ! docker info >/dev/null 2>&1; then
-      echo "Docker 服务不可用，已取消卸载以保护现有数据。" >&2
+  if [[ "${LUOPO_APP_MARKETPLACE_UNINSTALL_CONFIRMED:-0}" != "1" ]] \
+    && ! ui_confirm_yn "确认卸载 Compose 应用并删除应用数据？"; then
+    echo "已取消"
+    return 1
+  fi
+
+  if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
+    echo "Docker 服务不可用，已取消卸载以保护现有数据。" >&2
+    return 1
+  fi
+  if [[ -d "$compose_dir" ]]; then
+    (
+      cd "$compose_dir" || exit 1
+      docker compose -p "$project_name" down --rmi all || exit 1
+    ) || {
+      echo "Compose 应用停止失败，已保留应用数据。" >&2
       return 1
-    fi
-    if [[ -d "$compose_dir" ]]; then
-      (
-        cd "$compose_dir" || exit 1
-        docker compose -p "$project_name" down --rmi all || exit 1
-      ) || return 1
-    fi
+    }
   fi
 
   if [[ -n "$root_dir" && "$root_dir" != "-" ]]; then

@@ -26,11 +26,12 @@ luopo_basic_tools_install_ninvaders() { luopo_basic_tools_install_tui_tool "ninv
 
 luopo_basic_tools_install_opencode() {
   local tmp_script=""
+  local status=0
   clear
   send_stats "安装opencode"
   if ! install curl; then
     luopo_basic_tools_finish
-    return 0
+    return 1
   fi
 
   tmp_script="$(mktemp)" || return 1
@@ -38,13 +39,14 @@ luopo_basic_tools_install_opencode() {
     (
       cd "$HOME" || exit 1
       bash "$tmp_script"
-    ) || true
+    ) || status=1
   else
     echo "opencode 安装脚本下载失败。" >&2
+    status=1
   fi
   rm -f -- "$tmp_script"
   luopo_basic_tools_finish
-  return 0
+  return "$status"
 }
 
 luopo_basic_tools_install_all() {

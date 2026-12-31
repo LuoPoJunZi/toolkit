@@ -281,14 +281,14 @@ luopo_app_marketplace_onepanel_menu() {
         ;;
       6)
         if command -v 1pctl >/dev/null 2>&1; then
-          if 1pctl uninstall || ! command -v 1pctl >/dev/null 2>&1; then
+          if luopo_app_marketplace_confirm_uninstall "1Panel" \
+            && { 1pctl uninstall || ! command -v 1pctl >/dev/null 2>&1; }; then
             luopo_app_marketplace_native_remove_app_id "1" || echo "状态记录清理失败。"
           else
-            echo "1Panel 卸载失败，保留安装记录。"
+            echo "1Panel 卸载已取消或失败，保留安装记录。"
           fi
         else
-          echo "未检测到 1Panel，仅清理残留安装记录。"
-          luopo_app_marketplace_native_remove_app_id "1" || echo "状态记录清理失败。"
+          echo "未检测到 1Panel，未执行卸载。"
         fi
         ;;
       0)
