@@ -77,7 +77,7 @@ luopo_system_tools_backup_create() {
 
   timestamp="$(date +"%Y%m%d%H%M%S")"
   backup_name="${prefix}_${timestamp}.tar.gz"
-  install tar || return 1
+  luopo_install_package tar || return 1
   tmp_file="$(mktemp "${backup_dir}/.luopo-sys-backup.XXXXXX")" || return 1
   echo "正在创建备份 ${backup_name}..."
   if ! tar -czf "$tmp_file" "${valid_paths[@]}" || ! mv -f -- "$tmp_file" "${backup_dir}/${backup_name}"; then
@@ -191,7 +191,7 @@ luopo_system_tools_trash_menu() {
 
     case "$choice" in
       1)
-        install trash-cli || {
+        luopo_install_package trash-cli || {
           break_end
           continue
         }
@@ -340,7 +340,7 @@ luopo_system_tools_file_menu() {
         12)
           read -r -p "请输入要编辑的文件名: " filename || return 0
           if [[ -n "$filename" ]]; then
-            install nano
+            luopo_install_package nano
             nano "$filename"
           else
             echo "文件名不能为空。"
@@ -378,7 +378,7 @@ luopo_system_tools_file_menu() {
         21)
           read -r -p "请输入要压缩的文件/目录名: " name || return 0
           if [[ -e "$name" ]]; then
-            install tar
+            luopo_install_package tar
             if tar -czf "${name}.tar.gz" "$name"; then
               echo "已压缩为 ${name}.tar.gz"
             else
@@ -391,7 +391,7 @@ luopo_system_tools_file_menu() {
         22)
           read -r -p "请输入要解压的文件名 (.tar.gz): " filename || return 0
           if [[ -f "$filename" ]]; then
-            install tar
+            luopo_install_package tar
             if tar -tzf "$filename" >/dev/null 2>&1 && tar -xzf "$filename"; then
               echo "已解压 $filename"
             else
@@ -440,7 +440,7 @@ luopo_system_tools_file_menu() {
           echo
           ssh-keygen -f "$HOME/.ssh/known_hosts" -R "$remote_ip" >/dev/null 2>&1 || true
           if [[ -n "$remote_password" ]]; then
-            install sshpass
+            luopo_install_package sshpass
             SSHPASS="$remote_password" sshpass -e scp -P "$remote_port" -o StrictHostKeyChecking=no "$file_to_transfer" "${remote_user}@${remote_ip}:/home/"
           else
             scp -P "$remote_port" -o StrictHostKeyChecking=no "$file_to_transfer" "${remote_user}@${remote_ip}:/home/"

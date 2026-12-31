@@ -114,7 +114,7 @@ luopo_system_tools_rsync_add_task() {
     *) options="-avz" ;;
   esac
 
-  install rsync || return 1
+  luopo_install_package rsync || return 1
   printf '%s|%s|%s|%s|%s|%s|%s|%s|%s\n' \
     "$name" "$local_path" "$remote_user" "$remote_host" "$remote_path" "$port" "$options" "$auth_method" "$secret" >>"$config_file"
   chmod 600 "$config_file"
@@ -202,9 +202,9 @@ luopo_system_tools_rsync_run_task() {
     destination_path="${remote_user}@${remote_host}:${remote_path}"
   fi
 
-  install rsync || return 1
+  luopo_install_package rsync || return 1
   if [[ "$auth_method" == "password" ]]; then
-    install sshpass || return 1
+    luopo_install_package sshpass || return 1
     SSHPASS="$secret" sshpass -e rsync "${rsync_options[@]}" -e "ssh $ssh_options" "$source_path" "$destination_path"
   else
     if [[ ! -f "$secret" ]]; then

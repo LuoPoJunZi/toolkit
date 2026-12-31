@@ -176,7 +176,7 @@ create_user_with_sshkey() {
   esac
 
   chown -R "$new_username:$new_username" "/home/$new_username/.ssh" 2>/dev/null || true
-  install sudo
+  luopo_install_package sudo
   if [[ "$is_sudo" == "true" ]]; then
     local sudo_tmp sudo_target="/etc/sudoers.d/${new_username}"
     sudo_tmp="$(mktemp)" || return 1

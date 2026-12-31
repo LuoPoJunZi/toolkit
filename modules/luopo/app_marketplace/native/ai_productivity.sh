@@ -429,7 +429,7 @@ luopo_app_marketplace_dify_install() {
   compose_dir="${app_root}/dify/docker"
   env_file="${compose_dir}/.env"
 
-  install git || return 1
+  luopo_install_package git || return 1
   luopo_app_marketplace_native_repo_sync "${gh_proxy:-}github.com/langgenius/dify.git" "${app_root}/dify" || return 1
   if [[ ! -f "$env_file" ]]; then
     cp "${compose_dir}/.env.example" "$env_file" || return 1
@@ -480,7 +480,7 @@ luopo_app_marketplace_newapi_install() {
   app_root="$(luopo_app_data_root)"
   compose_dir="${app_root}/new-api"
 
-  install git || return 1
+  luopo_install_package git || return 1
   luopo_app_marketplace_native_repo_sync "${gh_proxy:-}github.com/Calcium-Ion/new-api.git" "$compose_dir" || return 1
   sed -i \
     -e "s/- \"3000:3000\"/- \"${app_port}:3000\"/g" \

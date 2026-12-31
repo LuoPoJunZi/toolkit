@@ -229,7 +229,7 @@ install_ssltls() {
       return 1
     }
     if luopo_ldnmp_is_ip "$yuming"; then
-      install openssl || {
+      luopo_install_package openssl || {
         docker start nginx >/dev/null 2>&1 || true
         return 1
       }

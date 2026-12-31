@@ -27,7 +27,7 @@ luopo_network_test_download_script() {
   local dest="$2"
 
   if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
-    install curl || return 1
+    luopo_install_package curl || return 1
   fi
 
   if command -v curl >/dev/null 2>&1; then

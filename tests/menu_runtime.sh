@@ -399,7 +399,7 @@ test_bbr_docker_and_phase3_behaviors() (
   cat >"$LUOPO_WORKSPACE_BASHRC" <<'EOF'
 export FOO=bar
 EOF
-  install() { return 0; }
+  luopo_install_package() { return 0; }
   tmux_run() { :; }
   tmux() { return 0; }
   luopo_workspace_enable_ssh_mode >/dev/null || fail "enable ssh mode failed"

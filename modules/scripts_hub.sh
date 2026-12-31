@@ -39,7 +39,7 @@ require_jq() {
   fi
 
   echo "脚本中心需要 jq，正在自动安装..."
-  if ! declare -F install >/dev/null 2>&1 || ! install jq; then
+  if ! declare -F luopo_install_package >/dev/null 2>&1 || ! luopo_install_package jq; then
     echo "jq 安装失败，请手动安装后重试"
     return 1
   fi

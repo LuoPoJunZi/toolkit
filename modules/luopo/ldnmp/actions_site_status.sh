@@ -282,7 +282,7 @@ luopo_ldnmp_site_status() {
         fi
         ;;
       7)
-        install nano
+        luopo_install_package nano
         nano "${web_root}/nginx.conf"
         if docker exec nginx nginx -t; then
           docker exec nginx nginx -s reload >/dev/null 2>&1 || true
@@ -296,7 +296,7 @@ luopo_ldnmp_site_status() {
         continue
         ;;
       10)
-        if install goaccess && [[ -f "${web_root}/log/nginx/access.log" ]]; then
+        if luopo_install_package goaccess && [[ -f "${web_root}/log/nginx/access.log" ]]; then
           goaccess --log-format=COMBINED "${web_root}/log/nginx/access.log"
         else
           echo "未找到访问日志或 GoAccess 安装失败。"
@@ -337,7 +337,7 @@ luopo_ldnmp_edit_site_conf() {
     return 1
   fi
   conf="${web_root}/conf.d/${configs[$((10#$choice - 1))]}"
-  install nano
+  luopo_install_package nano
   nano "$conf"
   if docker exec nginx nginx -t; then
     docker exec nginx nginx -s reload >/dev/null 2>&1 || true

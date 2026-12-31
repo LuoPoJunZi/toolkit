@@ -6,8 +6,20 @@ on:
       - main
     tags:
       - 'v*'
-    paths-ignore:
-      - '**/*.md'
+    paths:
+      - 'core/**'
+      - 'modules/**'
+      - 'integrations/**'
+      - 'lang/**'
+      - 'toolkit.sh'
+      - 'install.sh'
+      - 'scripts/auto-release.sh'
+      - 'VERSION'
+      - 'CHANGELOG.md'
+
+concurrency:
+  group: release-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write

@@ -134,9 +134,14 @@ function Convert-ToGitBashPath {
     [string]$WindowsPath
   )
 
-  $gitRoot = Split-Path -Parent (Split-Path -Parent $GitBashPath)
-  $cygpath = Join-Path $gitRoot "usr\bin\cygpath.exe"
-  if (-not (Test-Path -LiteralPath $cygpath)) {
+  $bashDir = Split-Path -Parent $GitBashPath
+  $gitRoot = Split-Path -Parent (Split-Path -Parent $bashDir)
+  $cygpath = @(
+    (Join-Path $bashDir "cygpath.exe"),
+    (Join-Path $gitRoot "usr\bin\cygpath.exe"),
+    (Join-Path $gitRoot "bin\cygpath.exe")
+  ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+  if (-not $cygpath) {
     throw "Unable to find cygpath next to Git Bash: $GitBashPath"
   }
 

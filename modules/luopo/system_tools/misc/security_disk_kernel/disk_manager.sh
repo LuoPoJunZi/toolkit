@@ -156,10 +156,10 @@ luopo_system_tools_disk_format_partition() {
 
   if ! command -v "mkfs.$fs_type" >/dev/null 2>&1; then
     case "$fs_type" in
-      xfs) install xfsprogs ;;
-      ntfs) install ntfs-3g ;;
-      vfat) install dosfstools ;;
-      ext4) install e2fsprogs ;;
+      xfs) luopo_install_package xfsprogs ;;
+      ntfs) luopo_install_package ntfs-3g ;;
+      vfat) luopo_install_package dosfstools ;;
+      ext4) luopo_install_package e2fsprogs ;;
     esac
   fi
   if ! command -v "mkfs.$fs_type" >/dev/null 2>&1; then

@@ -115,7 +115,7 @@ luopo_app_marketplace_karakeep_install() {
   compose_dir="${app_root}/karakeep/docker"
   env_file="${compose_dir}/.env"
 
-  install git openssl || return 1
+  luopo_install_package git openssl || return 1
   luopo_app_marketplace_native_repo_sync "${gh_proxy:-}github.com/karakeep-app/karakeep.git" "${app_root}/karakeep" || return 1
   if [[ ! -f "$env_file" ]]; then
     cp "${compose_dir}/.env.sample" "$env_file" || return 1
@@ -169,7 +169,7 @@ luopo_app_marketplace_linkwarden_install() {
   compose_dir="${app_root}/linkwarden"
   env_file="${compose_dir}/.env"
 
-  install curl openssl || return 1
+  luopo_install_package curl openssl || return 1
   mkdir -p "$compose_dir" || return 1
   curl -fsSL "${gh_proxy:-}raw.githubusercontent.com/linkwarden/linkwarden/refs/heads/main/docker-compose.yml" \
     -o "${compose_dir}/docker-compose.yml" || return 1

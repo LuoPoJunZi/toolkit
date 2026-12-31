@@ -56,7 +56,7 @@ luopo_basic_tools_install_help_tool() {
 
   clear
   send_stats "$stat_name"
-  if install "$pkg"; then
+  if luopo_install_package "$pkg"; then
     clear
     echo "工具已安装，使用方法如下："
     if [[ -n "$help_arg" ]]; then
@@ -76,7 +76,7 @@ luopo_basic_tools_install_tui_tool() {
 
   clear
   send_stats "$stat_name"
-  if install "$pkg"; then
+  if luopo_install_package "$pkg"; then
     clear
     if [[ -n "$workdir" ]]; then
       (cd "$workdir" && "$pkg") || true

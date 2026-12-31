@@ -67,7 +67,7 @@ luopo_bbr_run_external_suite() {
   clear
   send_stats "bbr管理"
   if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
-    if ! install curl; then
+    if ! luopo_install_package curl; then
       echo "缺少下载工具 curl/wget，无法启动 BBR 管理脚本。" >&2
       luopo_bbr_finish
       return 1

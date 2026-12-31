@@ -29,7 +29,7 @@ luopo_basic_tools_install_opencode() {
   local status=0
   clear
   send_stats "安装opencode"
-  if ! install curl; then
+  if ! luopo_install_package curl; then
     luopo_basic_tools_finish
     return 1
   fi

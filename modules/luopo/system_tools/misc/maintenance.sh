@@ -84,7 +84,7 @@ luopo_system_tools_one_click_tune() {
   prefer_ipv4 || true
   echo -e "[${gl_lv:-}OK${gl_bai:-}] 10/12. 设置网络为 IPv4 优先"
   install_docker || true
-  install wget sudo tar unzip socat btop nano vim || true
+  luopo_install_package wget sudo tar unzip socat btop nano vim || true
   echo -e "[${gl_lv:-}OK${gl_bai:-}] 11/12. 安装基础工具"
   luopo_system_tools_run_remote_script "${gh_proxy:-}raw.githubusercontent.com/kejilion/sh/refs/heads/main/network-optimize.sh" || true
   echo -e "[${gl_lv:-}OK${gl_bai:-}] 12/12. Linux 系统内核参数优化"

@@ -128,7 +128,7 @@ EOF
       ;;
   esac
 
-  install sshpass || {
+  luopo_install_package sshpass || {
     break_end
     return 1
   }

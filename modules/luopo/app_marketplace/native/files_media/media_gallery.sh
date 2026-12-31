@@ -94,7 +94,7 @@ luopo_app_marketplace_immich_install() {
   app_root="$(luopo_app_data_root)"
   compose_dir="${app_root}/immich_server"
 
-  install curl openssl || return 1
+  luopo_install_package curl openssl || return 1
   mkdir -p "$compose_dir" || return 1
   curl -fsSL -o "${compose_dir}/docker-compose.yml" \
     "${gh_proxy:-}github.com/immich-app/immich/releases/latest/download/docker-compose.yml" || return 1

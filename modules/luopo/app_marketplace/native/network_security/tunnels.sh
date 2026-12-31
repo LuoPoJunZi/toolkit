@@ -38,7 +38,7 @@ luopo_app_marketplace_frps_install() {
   local frp_dir conf_file
   frp_dir="$(luopo_app_marketplace_frp_dir)"
   conf_file="${frp_dir}/frps.toml"
-  install openssl || return 1
+  luopo_install_package openssl || return 1
   if [[ ! -f "$conf_file" ]]; then
     luopo_app_marketplace_frps_write_config || return 1
   fi

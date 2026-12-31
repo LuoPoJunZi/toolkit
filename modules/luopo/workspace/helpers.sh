@@ -25,7 +25,7 @@ luopo_workspace_invalid_choice() {
 luopo_workspace_run_named_session() {
   local session_name="$1"
   clear
-  install tmux || return 1
+  luopo_install_package tmux || return 1
   send_stats "启动工作区$session_name"
   tmux_run "$session_name"
   return 0
@@ -34,7 +34,7 @@ luopo_workspace_run_named_session() {
 luopo_workspace_send_command() {
   local command_text="$1"
   clear
-  install tmux || return 1
+  luopo_install_package tmux || return 1
   tmux_run_d "$command_text"
   send_stats "注入命令到后台工作区"
   luopo_workspace_finish
@@ -66,7 +66,7 @@ luopo_workspace_is_ssh_mode_enabled() {
 luopo_workspace_enable_ssh_mode() {
   local bashrc_file
   bashrc_file="$(luopo_workspace_bashrc_file)"
-  install tmux || return 1
+  luopo_install_package tmux || return 1
   send_stats "启动工作区sshd"
   if ! luopo_workspace_is_ssh_mode_enabled; then
     mkdir -p "$(dirname "$bashrc_file")"

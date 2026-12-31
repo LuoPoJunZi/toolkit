@@ -132,7 +132,7 @@ luopo_system_tools_ssh_use_connection() {
     chmod 600 "$secret"
     ssh -o StrictHostKeyChecking=no -i "$secret" -p "$port" "${user}@${host}"
   else
-    install sshpass || return 1
+    luopo_install_package sshpass || return 1
     SSHPASS="$secret" sshpass -e ssh -o StrictHostKeyChecking=no -p "$port" "${user}@${host}"
   fi
 }

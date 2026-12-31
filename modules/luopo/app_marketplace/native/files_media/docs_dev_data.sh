@@ -135,7 +135,7 @@ luopo_app_marketplace_umami_install() {
   app_root="$(luopo_app_data_root)"
   compose_dir="${app_root}/umami"
 
-  install git || return 1
+  luopo_install_package git || return 1
   luopo_app_marketplace_native_repo_sync "${gh_proxy:-}github.com/umami-software/umami.git" "$compose_dir" || return 1
   sed -i "s/3000:3000/${app_port}:3000/g" "${compose_dir}/docker-compose.yml" || return 1
   project_name="$(luopo_app_compose_resolve_project "umami" "umami-umami-1")"

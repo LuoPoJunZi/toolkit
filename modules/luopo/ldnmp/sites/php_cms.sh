@@ -247,7 +247,7 @@ luopo_ldnmp_custom_dynamic_site() {
 
   clear
   echo -e "[${gl_huang:-}5/6${gl_bai:-}] 编辑站点配置"
-  install nano || return 1
+  luopo_install_package nano || return 1
   nano "${web_root}/conf.d/${yuming}.conf"
 
   clear

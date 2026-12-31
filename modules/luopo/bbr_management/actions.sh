@@ -51,7 +51,7 @@ luopo_bbr_install_xanmod() {
     return 1
   }
   check_swap || true
-  install curl gnupg ca-certificates || {
+  luopo_install_package curl gnupg ca-certificates || {
     luopo_bbr_finish
     return 1
   }

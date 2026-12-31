@@ -53,13 +53,13 @@ install_dependency() {
   check_port
   check_swap
   prefer_ipv4 --quiet
-  install wget unzip tar jq grep openssl curl || return 1
+  luopo_install_package wget unzip tar jq grep openssl curl || return 1
 }
 
 default_server_ssl() {
   local web_root
   web_root="$(luopo_ldnmp_web_root)"
-  install openssl || return 1
+  luopo_install_package openssl || return 1
   mkdir -p "${web_root}/certs" || return 1
 
   if command -v dnf >/dev/null 2>&1 || command -v yum >/dev/null 2>&1; then

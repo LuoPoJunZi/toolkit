@@ -92,7 +92,7 @@ luopo_system_tools_dns_menu() {
         echo "已切换到国内DNS"
         ;;
       3)
-        install nano
+        luopo_install_package nano
         nano /etc/resolv.conf
         ;;
       4) auto_optimize_dns ;;
@@ -326,11 +326,11 @@ luopo_system_tools_env_menu() {
         fi
         ;;
       4)
-        install nano
+        luopo_install_package nano
         nano "$bashrc"
         ;;
       5)
-        install nano
+        luopo_install_package nano
         nano "$profile"
         ;;
       6)

@@ -42,7 +42,7 @@ luopo_ldnmp_security() {
       9)
         if ui_confirm_yn "确认卸载 Fail2ban 并停用防护？"; then
           systemctl disable --now fail2ban 2>/dev/null || true
-          remove fail2ban
+          luopo_remove_package fail2ban
         else
           echo "已取消"
         fi
@@ -71,7 +71,7 @@ luopo_ldnmp_fail2ban_install() {
     return 1
   fi
 
-  install fail2ban curl || return 1
+  luopo_install_package fail2ban curl || return 1
   mkdir -p /etc/fail2ban/filter.d /etc/fail2ban/jail.d || return 1
   if ! curl -fsSL "${gh_proxy:-}raw.githubusercontent.com/kejilion/sh/main/fail2ban-nginx-cc.conf" \
     -o /etc/fail2ban/filter.d/fail2ban-nginx-cc.conf 2>/dev/null; then

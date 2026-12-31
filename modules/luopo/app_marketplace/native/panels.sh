@@ -247,7 +247,7 @@ luopo_app_marketplace_onepanel_menu() {
 
     case "$choice" in
       1)
-        if ! install bash curl; then
+        if ! luopo_install_package bash curl; then
           echo "依赖安装失败，已取消 1Panel 安装。"
         elif luopo_app_download_and_run_script "https://resource.fit2cloud.com/1panel/package/v2/quick_start.sh"; then
           luopo_app_marketplace_native_add_app_id "1" || echo "状态记录保存失败。"
@@ -303,7 +303,7 @@ luopo_app_marketplace_onepanel_menu() {
 }
 
 luopo_app_marketplace_nezha_install() {
-  install curl unzip jq || return 1
+  luopo_install_package curl unzip jq || return 1
   luopo_app_download_and_run_script "${gh_proxy:-}raw.githubusercontent.com/nezhahq/scripts/refs/heads/main/install.sh"
 }
 

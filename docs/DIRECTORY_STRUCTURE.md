@@ -114,7 +114,14 @@ toolkit/
 │     │  ├─ menu.sh
 │     │  ├─ registry.sh
 │     │  ├─ actions.sh
-│     │  ├─ actions_access.sh
+│     │  ├─ actions_access.sh          # compatibility loader for access actions
+│     │  ├─ access/                    # account, SSH, network, user, firewall, key actions
+│     │  │  ├─ account_basics.sh
+│     │  │  ├─ ssh_access.sh
+│     │  │  ├─ network.sh
+│     │  │  ├─ users.sh
+│     │  │  ├─ firewall.sh
+│     │  │  └─ ssh_keys.sh
 │     │  ├─ actions_operations.sh     # operations action loader
 │     │  ├─ operations/
 │     │  │  ├─ host_schedule.sh
@@ -153,7 +160,15 @@ toolkit/
 │  ├─ preflight.sh
 │  └─ preflight.ps1
 ├─ tests/
-│  ├─ smoke_menu.sh                   # Static routing checks and runtime suite entry
+│  ├─ smoke_menu.sh                   # Smoke-suite runner and compatibility entry point
+│  ├─ smoke/                          # Focused static smoke checks by subsystem
+│  │  ├─ common.sh
+│  │  ├─ core_menu.sh
+│  │  ├─ docker_warp.sh
+│  │  ├─ ldnmp_workspace.sh
+│  │  ├─ app_marketplace.sh
+│  │  ├─ system_tools.sh
+│  │  └─ runtime.sh
 │  ├─ core_runtime.sh                 # Core uniqueness, OS detection, pkg, SSH, DOCKER-USER, and logger tests
 │  ├─ cli_runtime.sh                  # CLI routing, install/update/uninstall, diagnostics, and system_info tests
 │  ├─ menu_runtime.sh                 # Lazy-loading, rendering, dispatch, and EOF behavior

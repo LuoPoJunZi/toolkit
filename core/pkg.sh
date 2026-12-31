@@ -264,7 +264,7 @@ luopo_pkg_remove() {
   esac
 }
 
-install() {
+luopo_install_package() {
   if (($# > 0)) && [[ "$1" == -* ]]; then
     command install "$@"
     return $?
@@ -272,7 +272,7 @@ install() {
   luopo_pkg_install "$@"
 }
 
-remove() {
+luopo_remove_package() {
   luopo_pkg_remove "$@"
 }
 

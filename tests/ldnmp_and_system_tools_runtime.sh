@@ -20,7 +20,7 @@ test_opencode_install_failure() (
   clear() { :; }
   send_stats() { :; }
   luopo_basic_tools_finish() { :; }
-  install() { [[ "$1" == curl ]]; }
+  luopo_install_package() { [[ "$1" == curl ]]; }
   curl() {
     while (($# > 0)); do
       if [[ "$1" == -o ]]; then
@@ -246,7 +246,7 @@ test_system_tools_safety_behaviors() (
   break_end() { :; }
   press_enter() { :; }
   clear() { :; }
-  install() { return 0; }
+  luopo_install_package() { return 0; }
   check_crontab_installed() { return 0; }
   save_iptables_rules() { return 0; }
   install_docker() { return 0; }

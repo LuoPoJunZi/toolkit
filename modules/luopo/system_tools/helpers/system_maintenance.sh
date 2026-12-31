@@ -18,7 +18,7 @@ current_timezone() {
 set_timedate() {
   local shiqu="$1"
   if grep -q 'Alpine' /etc/issue 2>/dev/null; then
-    install tzdata
+    luopo_install_package tzdata
     cp "/usr/share/zoneinfo/${shiqu}" /etc/localtime
     hwclock --systohc 2>/dev/null || true
   elif command -v timedatectl >/dev/null 2>&1; then
@@ -41,7 +41,7 @@ f2b_status() {
 
 f2b_install_sshd() {
   docker rm -f fail2ban >/dev/null 2>&1 || true
-  install fail2ban
+  luopo_install_package fail2ban
   systemctl enable --now fail2ban 2>/dev/null || service fail2ban start 2>/dev/null || true
 
   if command -v dnf >/dev/null 2>&1; then
@@ -50,7 +50,7 @@ f2b_install_sshd() {
   fi
 
   if command -v apt >/dev/null 2>&1; then
-    install rsyslog
+    luopo_install_package rsyslog
     systemctl enable --now rsyslog 2>/dev/null || service rsyslog start 2>/dev/null || true
   fi
 }

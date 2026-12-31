@@ -14,6 +14,21 @@
 
 ## Progress Timeline
 
+### 2026-12-31 - Structure Optimization Phase 1
+
+Completed:
+- Split `modules/luopo/system_tools/actions_access.sh` into focused access modules under `modules/luopo/system_tools/access/`, while retaining the original file as a compatibility loader.
+- Split the large smoke test into focused files under `tests/smoke/` and kept `tests/smoke_menu.sh` as the stable runner used by CI and local preflight.
+- Renamed the global package wrappers to `luopo_install_package()` and `luopo_remove_package()` so project helpers no longer collide with the POSIX `install` command or generic `remove` names.
+- Updated runtime tests, smoke assertions, directory documentation, and contributor guidance for the new structure.
+
+Validation:
+- `bash -n` passes for every shell file, including the new access and smoke modules.
+- `tests/smoke_menu.sh` passes all five runtime suites and the routing assertions.
+
+Follow-up:
+- Core runtime lazy loading and a broader distribution CI matrix should be introduced after startup measurements and runner compatibility checks, so the next phase can keep behavior stable while reducing cold-start work.
+
 ### 2026-12-31 - Runtime Reliability and Performance Review
 Completed:
 - Hardened shared app uninstall drivers so container/image/Compose cleanup must succeed before application data is removed; added a second confirmation in shared app menus and preserved FRP's shared configuration directory.
@@ -521,7 +536,7 @@ Remaining after round:
 ### 2026-04-19 - Round 23
 Completed:
 - Unified submenu visual style around the `========================================` title frame.
-- Reworked section headings to use the app-market style `[ 分类标题 ]` instead of line-wrapped headings.
+- Reworked section headings to use the terminal-friendly `---- 分类标题 ----` style instead of line-wrapped headings.
 - Expanded WARP management from a single launcher into status, management, and common-operation sections.
 - Kept WARP direct operations conservative: use `warp-cli`/`warp-svc` when available and fall back to guidance/official script when not available.
 - Added smoke assertions for WARP registry/dispatcher and category heading support in LDNMP/system-tools menus.

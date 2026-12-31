@@ -157,7 +157,7 @@ test_pkg_install() (
   src="$tmp_dir/src.txt"
   dst="$tmp_dir/dst.txt"
   printf 'hello\n' >"$src"
-  install -m 0644 "$src" "$dst" || fail "POSIX install passthrough failed"
+  command install -m 0644 "$src" "$dst" || fail "POSIX install passthrough failed"
   [[ -f "$dst" && "$(<"$dst")" == "hello" ]] || fail "POSIX install did not copy file"
 
   LUOPO_PKG_MGR_OVERRIDE=apt
@@ -165,7 +165,7 @@ test_pkg_install() (
     printf '%s\n' "$*" >>"$tmp_dir/apt.log"
     return 0
   }
-  install luopo_test_missing_pkg_1 luopo_test_missing_pkg_2 >/dev/null || fail "apt batch install failed"
+  luopo_install_package luopo_test_missing_pkg_1 luopo_test_missing_pkg_2 >/dev/null || fail "apt batch install failed"
   update_count="$(grep -c '^update -y$' "$tmp_dir/apt.log" || true)"
   [[ "$update_count" -eq 1 ]] || fail "expected exactly 1 apt-get update, got $update_count"
   grep -qxF 'install -y luopo_test_missing_pkg_1 luopo_test_missing_pkg_2' "$tmp_dir/apt.log" || fail "apt-get install was not batched"
@@ -176,7 +176,7 @@ test_pkg_install() (
     printf '%s\n' "$*" >>"$tmp_dir/dnf.log"
     return 0
   }
-  install luopo_test_missing_pkg_3 >/dev/null || fail "dnf install failed"
+  luopo_install_package luopo_test_missing_pkg_3 >/dev/null || fail "dnf install failed"
   if grep -q 'update' "$tmp_dir/dnf.log"; then
     fail "dnf package install must not run full system update"
   fi

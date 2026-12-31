@@ -6,7 +6,7 @@ luopo_warp_launch_menu() {
 
   clear
   send_stats "warp管理"
-  if ! install wget; then
+  if ! luopo_install_package wget; then
     echo "缺少 wget，无法下载 WARP 管理脚本。" >&2
     press_enter
     return 1

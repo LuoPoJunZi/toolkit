@@ -106,7 +106,7 @@ luopo_system_tools_tg_monitor_menu() {
   fi
 
   send_stats "电报预警启用"
-  if ! install nano tmux bc jq || ! check_crontab_installed; then
+  if ! luopo_install_package nano tmux bc jq || ! check_crontab_installed; then
     echo "依赖安装失败，已取消配置。"
     press_enter
     return 1
@@ -184,13 +184,13 @@ luopo_system_tools_fail2ban_menu() {
         fi
         ;;
       5)
-        install nano
+        luopo_install_package nano
         mkdir -p /etc/fail2ban
         nano /etc/fail2ban/jail.local
         ;;
       9)
         if ui_confirm_yn "确认卸载 Fail2ban 并删除配置目录？"; then
-          remove fail2ban
+          luopo_remove_package fail2ban
           rm -rf /etc/fail2ban
           echo "Fail2Ban 防御程序已卸载"
         else

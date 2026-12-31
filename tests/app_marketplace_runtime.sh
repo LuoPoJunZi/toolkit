@@ -490,7 +490,7 @@ test_compose_isolation_env_preservation_and_pwd_safety() (
   LUOPO_DOCKER_APP_ROOT="$tmp_dir/apps"
   LUOPO_APP_MARKETPLACE_UNINSTALL_CONFIRMED=1
 
-  install() { return 0; }
+  luopo_install_package() { return 0; }
   openssl() { printf 'secret-%s\n' "${3:-x}"; }
   luopo_app_marketplace_native_repo_sync() {
     local target_dir="$2"
