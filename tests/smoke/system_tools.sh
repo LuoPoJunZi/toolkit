@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2016
 
 smoke_check_system_tools() {
   assert_contains_fixed "$ROOT_DIR/modules/entry_system_tools_suite.sh" 'entry_run_module "$ROOT_DIR/modules/luopo/system_tools/menu.sh" luopo_system_tools_menu' "system tools entry should lazy-load LuoPo menu"

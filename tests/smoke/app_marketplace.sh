@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2016
 
 smoke_check_app_marketplace() {
   assert_contains_regex "$LUOPO_APP_MARKET_ACTIONS_FILE" '^luopo_app_marketplace_load_native_apps\(\) \{' "app market should define a lazy native-app loader"

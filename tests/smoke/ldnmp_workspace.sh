@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2016
 
 smoke_check_ldnmp_workspace() {
   assert_ldnmp_sites_contains_regex '^luopo_ldnmp_install_discuz\(\) \{' "missing ldnmp discuz action"

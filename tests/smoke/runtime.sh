@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2016
 
 smoke_check_runtime() {
   assert_contains_fixed "$ROOT_DIR/core/menu.sh" 'source "$ROOT_DIR/core/paths.sh"' "core menu should source shared paths"

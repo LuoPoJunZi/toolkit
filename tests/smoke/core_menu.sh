@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2016
 
 smoke_check_core_menu() {
-  SMOKE_LEGACY_CONFIRM='(y/N)'
+  SMOKE_LEGACY_CONFIRM="(y""/N)"
 
   assert_file "$MENU_FILE"
   assert_file "$LUOPO_NETWORK_TEST_MENU_FILE"
